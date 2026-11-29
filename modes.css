@@ -101,7 +101,7 @@ body.pa-v5 #stageTitle {
 body.pa-v5[data-pa-mode="real"] { --pa-chrome: 330px; }
 body.pa-v5[data-pa-mode="virtual"] { --pa-chrome: 444px; }
 body.pa-v5.focus-mode[data-pa-mode="real"] { --pa-chrome: 160px; }
-body.pa-v5.focus-mode[data-pa-mode="virtual"] { --pa-chrome: 225px; }
+body.pa-v5.focus-mode[data-pa-mode="virtual"] { --pa-chrome: 282px; }
 
 body.pa-v5 .stage-card .pa-player .video-frame {
   max-width: none !important;
@@ -650,3 +650,28 @@ body.pa-v5 #kalimba-panel.pa-deck #tine-board .tine-key:nth-child(9) { height: c
 
 /* 다크(스튜디오)에서도 목록 머리 칸을 테마 색으로 (옛 --surface-alt 가 밝게 남던 문제) */
 body.pa-v5 .library-head { background: var(--surface-soft) !important; }
+
+/* ---------- 휴대폰 가로 (높이가 낮은 화면) ----------
+   머리줄을 위에 붙이지 않고 같이 스크롤되게, 영상·조작줄·건반이 한 화면에 들어오게 */
+@media (orientation: landscape) and (max-height: 540px) {
+  body.pa-v5 .topbar {
+    position: static !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+  body.pa-v5 .brand-sub { display: none !important; }
+  body.pa-v5 { --pa-tine-scale: 0.85; }
+  body.pa-v5[data-pa-mode="virtual"] { --pa-chrome: 248px; }
+  body.pa-v5[data-pa-mode="real"] { --pa-chrome: 142px; }
+  body.pa-v5.focus-mode[data-pa-mode="virtual"] { --pa-chrome: 250px; }
+  body.pa-v5.focus-mode[data-pa-mode="real"] { --pa-chrome: 142px; }
+  /* 조작줄은 화면 폭을 다 쓰고, 영상만 남은 높이에 맞춰 가운데 */
+  body.pa-v5 .stage-card .pa-player { max-width: none !important; background: #111 !important; }
+  body.pa-v5 .stage-card .pa-player .video-frame {
+    width: min(100%, max(220px, calc((100dvh - var(--pa-chrome, 236px)) * 16 / 9))) !important;
+    margin: 0 auto !important;
+    border-radius: 0 !important;
+  }
+  body.pa-v5.focus-mode .workspace { padding: 6px 10px !important; }
+  body.pa-v5.focus-mode .pa-focus-exit { top: 8px; bottom: auto; right: 10px; transform: none; }
+}
