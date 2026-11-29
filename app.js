@@ -9,14 +9,14 @@
 
   const CATEGORY_LABELS = {
     basic: "1단계 기초",
-    ost: "음플릭스 OST",
+    ost: "OST · 명곡",
     extra: "추천 확장곡",
     guide: "기초 강좌"
   };
 
   const CATEGORY_GROUP_TITLES = {
     basic: "1단계 기초 연습곡",
-    ost: "음플릭스 OST · 명곡",
+    ost: "OST · 명곡",
     extra: "추천 확장곡 · 하강 폴링노트",
     guide: "첫걸음 · 기초 강좌"
   };

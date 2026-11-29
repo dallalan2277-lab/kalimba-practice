@@ -4,7 +4,7 @@
   window.KALIMBA_CATEGORIES = [
     { key: "all", label: "전체" },
     { key: "basic", label: "1단계 기초" },
-    { key: "ost", label: "음플릭스 OST" },
+    { key: "ost", label: "OST" },
     { key: "extra", label: "추천 확장곡" },
     { key: "guide", label: "기초 강좌" },
     { key: "todo", label: "미완료" }
@@ -14,7 +14,6 @@
     {
       slug: "nabiya",
       id: "gtR9AbMLksI",
-      channel: "음플릭스",
       title: "나비야",
       category: "basic",
       order: 1,
@@ -34,7 +33,6 @@
     {
       slug: "airplane",
       id: "VcaaiYxRcUg",
-      channel: "음플릭스",
       title: "비행기",
       category: "basic",
       order: 2,
@@ -54,7 +52,6 @@
     {
       slug: "twinkle",
       id: "QIkWxoMDqHE",
-      channel: "음플릭스",
       title: "작은 별",
       category: "basic",
       order: 3,
@@ -74,7 +71,6 @@
     {
       slug: "ode-to-joy",
       id: "jWlZwPRIlNE",
-      channel: "음플릭스",
       title: "환희의 송가",
       category: "basic",
       order: 4,
@@ -94,7 +90,6 @@
     {
       slug: "london-bridge",
       id: "i4zgRQXVjSQ",
-      channel: "음플릭스",
       title: "런던 다리",
       category: "basic",
       order: 5,
@@ -114,7 +109,6 @@
     {
       slug: "old-macdonald",
       id: "tkRcUspxkX8",
-      channel: "음플릭스",
       title: "할아버지의 농장",
       category: "basic",
       order: 6,
@@ -134,7 +128,6 @@
     {
       slug: "suzume",
       id: "bFXVRCF3mA8",
-      channel: "음플릭스",
       title: "스즈메",
       category: "ost",
       order: 7,
@@ -153,7 +146,6 @@
     {
       slug: "grandfather-clock",
       id: "ujl4oVqk9TA",
-      channel: "음플릭스",
       title: "할아버지의 낡은 시계",
       category: "ost",
       order: 8,
@@ -177,7 +169,6 @@
     {
       slug: "always-with-me",
       id: "fY-oO82uyyQ",
-      channel: "음플릭스",
       title: "언제나 몇 번이라도",
       category: "ost",
       order: 9,
@@ -201,7 +192,6 @@
     {
       slug: "edelweiss",
       id: "vWDCLZZhHcA",
-      channel: "음플릭스",
       title: "에델바이스",
       category: "ost",
       order: 10,
@@ -227,7 +217,6 @@
     {
       slug: "moon-represents-my-heart",
       id: "vaweVknGUEU",
-      channel: "음플릭스",
       title: "월량대표아적심",
       category: "ost",
       order: 11,
@@ -249,7 +238,6 @@
     {
       slug: "town-with-ocean-view",
       id: "MwF889hNhC8",
-      channel: "음플릭스",
       title: "바다가 보이는 마을",
       category: "ost",
       order: 12,
@@ -272,7 +260,6 @@
     {
       slug: "moon-river",
       id: "-GnRzsNnKeQ",
-      channel: "음플릭스",
       title: "문 리버",
       category: "ost",
       order: 13,
@@ -295,7 +282,6 @@
     {
       slug: "first-step",
       id: "eyFbmQRUC2w",
-      channel: "음플릭스",
       title: "도전! 칼림바 첫 걸음",
       category: "guide",
       order: 0,
@@ -319,7 +305,6 @@
     {
       slug: "tile-tutorial",
       id: "iIzjz39WWw8",
-      channel: "음플릭스",
       title: "칼림바 타일 튜토리얼",
       category: "guide",
       order: 14,
@@ -339,7 +324,6 @@
     {
       slug: "kalimba-types",
       id: "XCzsXDmhCSg",
-      channel: "음플릭스",
       title: "칼림바 종류와 주법 소개",
       category: "guide",
       order: 15,

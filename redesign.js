@@ -1,5 +1,5 @@
 /* ==========================================================================
-   음플릭스 칼림바 연습실 — Play-Along 17-Key Redesign Behavior (v1)
+   칼림바 연습실 — Play-Along 17-Key Redesign Behavior (v1)
    Non-destructive enhancement layer loaded right after app.js
    ========================================================================== */
 (function () {
