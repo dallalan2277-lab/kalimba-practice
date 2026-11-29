@@ -7,16 +7,16 @@
 (function () {
   "use strict";
 
-  const MODE_KEY = "kalimba_mode_v1";
+  const MODE_KEY = "kalimba_mode_v2"; /* v2: 가상 모드를 기본으로 바꾸며 새로 시작 */
   const KBD_KEY = "kalimba_kbd_play_v1";
   const MODES = {
-    real: { label: "실제 칼림바와 연습하기", short: "실제 칼림바와", sub: "영상 크게 · 손에 든 칼림바로" },
-    virtual: { label: "가상 칼림바로 연습하기", short: "가상 칼림바로", sub: "화면 건반을 눌러 연주" }
+    virtual: { label: "가상 칼림바로 연습하기", short: "가상 칼림바로", sub: "화면 건반을 눌러 연주" },
+    real: { label: "실제 칼림바와 연습하기", short: "실제 칼림바와", sub: "영상 크게 · 손에 든 칼림바로" }
   };
   const touchMQ = window.matchMedia("(hover: none) and (pointer: coarse)");
   const $ = (id) => document.getElementById(id);
 
-  let mode = "real";
+  let mode = "virtual";
   let kbdSyncing = false;
 
   function make(tag, cls, html) {
@@ -623,9 +623,55 @@
     buildSegments();
     syncCyclers();
 
-    let saved = "real";
-    try { saved = localStorage.getItem(MODE_KEY) || "real"; } catch (e) {}
+    let saved = "virtual";
+    try { saved = localStorage.getItem(MODE_KEY) || "virtual"; } catch (e) {}
     setMode(saved, false);
+    buildFocus();
+  }
+
+  /* ---------- 연주 집중 모드: 영상 + 조작줄 + 칼림바만, 전체 화면 ---------- */
+  function buildFocus() {
+    const btn = $("btnFocusMode");
+    if (!btn) return;
+    const root = document.documentElement;
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    let weEnteredFs = false;
+
+    const exit = make("button", "pa-focus-exit", '<span aria-hidden="true">✕</span><span class="pa-focus-exit-text">집중 끝내기</span>');
+    exit.type = "button";
+    exit.title = "연주 집중 모드 끝내기 (F 또는 Esc)";
+    exit.setAttribute("aria-label", "연주 집중 모드 끝내기");
+    exit.addEventListener("click", () => btn.click());
+    document.body.appendChild(exit);
+
+    /* app.js가 body.focus-mode를 바꾼 다음에 실행된다 (같은 클릭, 뒤에 등록) */
+    btn.addEventListener("click", () => {
+      const on = document.body.classList.contains("focus-mode");
+      if (on && !fsEl()) {
+        const req = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const r = req.call(root);
+            weEnteredFs = true;
+            if (r && r.catch) r.catch(() => { weEnteredFs = false; });
+          } catch (e) { weEnteredFs = false; }
+        }
+      } else if (!on && fsEl() && weEnteredFs) {
+        weEnteredFs = false;
+        const ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) { try { const r = ex.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+      }
+    });
+
+    /* Esc로 전체 화면을 빠져나오면 집중 모드도 함께 끝낸다 */
+    const onFsChange = () => {
+      if (!fsEl() && weEnteredFs) {
+        weEnteredFs = false;
+        if (document.body.classList.contains("focus-mode")) btn.click();
+      }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
   }
 
   if (document.readyState === "loading") {

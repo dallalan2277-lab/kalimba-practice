@@ -100,8 +100,8 @@ body.pa-v5 #stageTitle {
 }
 body.pa-v5[data-pa-mode="real"] { --pa-chrome: 330px; }
 body.pa-v5[data-pa-mode="virtual"] { --pa-chrome: 444px; }
-body.pa-v5.focus-mode[data-pa-mode="real"] { --pa-chrome: 270px; }
-body.pa-v5.focus-mode[data-pa-mode="virtual"] { --pa-chrome: 400px; }
+body.pa-v5.focus-mode[data-pa-mode="real"] { --pa-chrome: 160px; }
+body.pa-v5.focus-mode[data-pa-mode="virtual"] { --pa-chrome: 225px; }
 
 body.pa-v5 .stage-card .pa-player .video-frame {
   max-width: none !important;
@@ -499,8 +499,53 @@ body.pa-v5 .pa-btn.pa-thumb-play {
   color: #fff !important;
 }
 
-/* ---------- 연주 집중 모드 ---------- */
-body.pa-v5.focus-mode .stage-header { padding-bottom: 6px !important; }
+/* ---------- 연주 집중 모드: 영상 + 조작줄 + 칼림바만 ---------- */
+body.pa-v5.focus-mode .topbar,
+body.pa-v5.focus-mode .stage-header { display: none !important; }
+body.pa-v5.focus-mode .workspace {
+  grid-template-columns: minmax(0, 1fr) !important;
+  max-width: none !important;
+  padding: 10px 14px !important;
+  margin: 0 !important;
+}
+body.pa-v5.focus-mode .pa-player,
+body.pa-v5.focus-mode .pa-deck,
+body.pa-v5.focus-mode .pa-guide { margin-inline: auto !important; }
+body.pa-v5.focus-mode .pa-deck,
+body.pa-v5.focus-mode .pa-guide { width: 100%; max-width: 1180px; }
+body.pa-v5.focus-mode .stage-card {
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.pa-focus-exit {
+  display: none;
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 50;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(0,0,0,.15));
+  background: var(--surface, #fff);
+  color: var(--text, #222);
+  font: 600 13px/1 "Noto Sans KR", sans-serif;
+  cursor: pointer;
+  opacity: .55;
+  transition: opacity .2s ease;
+}
+.pa-focus-exit:hover,
+.pa-focus-exit:focus-visible { opacity: 1; }
+body.pa-v5.focus-mode .pa-focus-exit { display: inline-flex; }
+@media (hover: none) { body.pa-v5.focus-mode .pa-focus-exit { opacity: .85; } }
+/* 태블릿·휴대폰: 영상을 가리지 않게 빈 아래쪽 가운데로 */
+@media (max-width: 900px) {
+  .pa-focus-exit { top: auto; bottom: 16px; right: 50%; transform: translateX(50%); }
+}
 
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 1180px) {
