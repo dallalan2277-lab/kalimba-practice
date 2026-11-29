@@ -1,4 +1,4 @@
-# 음플릭스 칼림바 연습실
+# 칼림바 연습실
 
 > 접속 주소: https://dallalan2277-lab.github.io/kalimba-practice/
 
