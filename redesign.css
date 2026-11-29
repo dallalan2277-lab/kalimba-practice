@@ -166,18 +166,22 @@ body {
   margin: 2px 0 0 0 !important;
 }
 
-/* Cap video frame height on desktop/tablet so Video + Controls + 17-Key Kalimba fit in 1 viewport! */
+/* Video: full 16:9 width, capped only by screen height (v3) */
 .stage-card .video-frame {
   background: var(--stage) !important;
   border-radius: 12px !important;
   overflow: hidden !important;
-  aspect-ratio: auto !important;
-  height: clamp(205px, 31vh, 295px) !important;
+  aspect-ratio: 16 / 9 !important;
+  height: auto !important;
+  max-height: none !important;
   width: 100% !important;
+  max-width: calc(78vh * 16 / 9) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
 }
 
 body.focus-mode .stage-card .video-frame {
-  height: clamp(240px, 38vh, 360px) !important;
+  max-width: calc(84vh * 16 / 9) !important;
 }
 
 .stage-card .video-frame iframe,
@@ -611,4 +615,17 @@ html[data-theme="studio"] textarea {
 @media (hover: none) and (pointer: coarse) {
   #btnKbdPlayMode,
   #kalimba-panel.is-inline-deck .tine-kbd-cap { display: none !important; }
+}
+
+/* ---------- Library collapse (v3): 연습곡 목록 접기 ---------- */
+@media (min-width: 1024px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) 320px !important; }
+  body.library-collapsed .workspace {
+    grid-template-columns: minmax(0, 1fr) !important;
+    max-width: 1220px !important;
+  }
+  body.library-collapsed .library-panel { display: none !important; }
+}
+@media (max-width: 1023px) {
+  #btnLibraryToggle { display: none !important; }
 }

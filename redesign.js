@@ -268,8 +268,36 @@
     obs.observe(progressEl, { childList: true, characterData: true, subtree: true });
   }
 
+  const LIB_KEY = "kalimba_library_collapsed_v1";
+
+  function setupLibraryToggle() {
+    const actions = document.querySelector(".topbar-actions");
+    if (!actions || document.getElementById("btnLibraryToggle")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnLibraryToggle";
+    btn.className = "btn-tool";
+    btn.title = "오른쪽 연습곡 목록을 접거나 펼칩니다";
+    const themeBtn = document.getElementById("btnThemeToggle");
+    actions.insertBefore(btn, themeBtn ? themeBtn.nextSibling : actions.firstChild);
+
+    function apply(collapsed) {
+      document.body.classList.toggle("library-collapsed", collapsed);
+      btn.textContent = collapsed ? "☰ 연습곡 목록 펼치기" : "☰ 연습곡 목록 접기";
+      btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
+      try { localStorage.setItem(LIB_KEY, collapsed ? "1" : "0"); } catch (e) {}
+    }
+    let saved = false;
+    try { saved = localStorage.getItem(LIB_KEY) === "1"; } catch (e) {}
+    apply(saved);
+    btn.addEventListener("click", function () {
+      apply(!document.body.classList.contains("library-collapsed"));
+    });
+  }
+
   function boot() {
     setupThemeToggle();
+    setupLibraryToggle();
     setupInlineKalimba();
     setupProgressRing();
   }
