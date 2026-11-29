@@ -1046,7 +1046,9 @@
         rel: 0,
         modestbranding: 1,
         playsinline: 1,
-        iv_load_policy: 3
+        iv_load_policy: 3,
+        controls: 0,
+        disablekb: 1
       };
       if (window.location.protocol.startsWith("http")) {
         playerVars.origin = window.location.origin;
