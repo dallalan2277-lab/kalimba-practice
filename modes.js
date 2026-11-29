@@ -172,12 +172,14 @@
       if (next) next.click();
     });
 
-    const wideBtn = makeBtn("pa-wide-btn", '<span aria-hidden="true">↔</span>', "영상 가로로 꽉 채우기 (W)");
+    const wideBtn = makeBtn("pa-wide-btn", '<span aria-hidden="true">↔</span><span class="pa-wlbl">넓게</span>', "영상 가로로 꽉 채우기 (W)");
     wideBtn.id = "paWide";
     const WIDE_KEY = "kalimba_wide_v1";
     function setWide(on) {
       document.body.classList.toggle("pa-wide", on);
       wideBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      const wl = wideBtn.querySelector(".pa-wlbl");
+      if (wl) wl.textContent = on ? "맞춤" : "넓게";
       try { localStorage.setItem(WIDE_KEY, on ? "1" : "0"); } catch (e) {}
     }
     let wideSaved = false;

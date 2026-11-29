@@ -678,9 +678,13 @@ body.pa-v5 .library-head { background: var(--surface-soft) !important; }
 }
 
 /* ---------- ↔ 영상 가로로 꽉 채우기 (W) ---------- */
-body.pa-v5 .pa-wide-btn { font-size: 16px; }
+body.pa-v5 .pa-btn.pa-wide-btn { width: auto; min-width: 0; padding: 0 10px; gap: 3px; font-size: 15px; white-space: nowrap; }
+body.pa-v5 .pa-wide-btn .pa-wlbl { font-size: 12px; font-weight: 700; }
 body.pa-v5.pa-wide .pa-wide-btn { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); }
 body.pa-v5.pa-wide .stage-card .pa-player,
 body.pa-v5.pa-wide .pa-guide,
 body.pa-v5.pa-wide.focus-mode .pa-deck { max-width: none !important; }
 body.pa-v5.pa-wide .stage-card .pa-player .video-frame { width: 100% !important; }
+@media (orientation: portrait) and (max-width: 600px) {
+  body.pa-v5 .pa-btn.pa-wide-btn { display: none !important; }
+}
