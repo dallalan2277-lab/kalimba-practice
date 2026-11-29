@@ -354,7 +354,8 @@ body.pa-touch .pa-menu-note { display: none; }
 /* ---------- 영상 위 탭 제스처 ---------- */
 .pa-gest {
   position: absolute;
-  inset: 0;
+  /* 아래쪽 30%는 비워 둔다: 유튜브 '광고 건너뛰기' 버튼이 여기에 나온다 */
+  inset: 0 0 30% 0;
   z-index: 3;
   display: none;
   grid-template-columns: 1fr 1fr 1fr;
@@ -675,3 +676,11 @@ body.pa-v5 .library-head { background: var(--surface-soft) !important; }
   body.pa-v5.focus-mode .workspace { padding: 6px 10px !important; }
   body.pa-v5.focus-mode .pa-focus-exit { top: 8px; bottom: auto; right: 10px; transform: none; }
 }
+
+/* ---------- ↔ 영상 가로로 꽉 채우기 (W) ---------- */
+body.pa-v5 .pa-wide-btn { font-size: 16px; }
+body.pa-v5.pa-wide .pa-wide-btn { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); }
+body.pa-v5.pa-wide .stage-card .pa-player,
+body.pa-v5.pa-wide .pa-guide,
+body.pa-v5.pa-wide.focus-mode .pa-deck { max-width: none !important; }
+body.pa-v5.pa-wide .stage-card .pa-player .video-frame { width: 100% !important; }

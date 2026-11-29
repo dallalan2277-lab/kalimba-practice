@@ -172,6 +172,19 @@
       if (next) next.click();
     });
 
+    const wideBtn = makeBtn("pa-wide-btn", '<span aria-hidden="true">↔</span>', "영상 가로로 꽉 채우기 (W)");
+    wideBtn.id = "paWide";
+    const WIDE_KEY = "kalimba_wide_v1";
+    function setWide(on) {
+      document.body.classList.toggle("pa-wide", on);
+      wideBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      try { localStorage.setItem(WIDE_KEY, on ? "1" : "0"); } catch (e) {}
+    }
+    let wideSaved = false;
+    try { wideSaved = localStorage.getItem(WIDE_KEY) === "1"; } catch (e) {}
+    setWide(wideSaved);
+    wideBtn.addEventListener("click", () => setWide(!document.body.classList.contains("pa-wide")));
+
     const moreWrap = make("div", "pa-more");
     const moreBtn = makeBtn("pa-gear", '<span aria-hidden="true">⚙</span>', "더 보기 설정");
     moreBtn.id = "paMoreBtn";
@@ -181,7 +194,7 @@
     moreWrap.appendChild(moreBtn);
     moreWrap.appendChild(menu);
 
-    dock.append(play, restart, back, fwd, tl, time, loopBtn, rateBtn, moreWrap);
+    dock.append(play, restart, back, fwd, tl, time, loopBtn, rateBtn, wideBtn, moreWrap);
 
     moreBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -581,6 +594,9 @@
       if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setMode(mode === "real" ? "virtual" : "real", true);
+      } else if (e.key === "w" || e.key === "W") {
+        const wb = $("paWide");
+        if (wb) { e.preventDefault(); wb.click(); }
       }
     });
   }
