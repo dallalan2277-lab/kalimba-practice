@@ -617,7 +617,10 @@ html[data-theme="studio"] textarea {
   #kalimba-panel.is-inline-deck .tine-kbd-cap { display: none !important; }
 }
 
-/* ---------- Library collapse (v3): 연습곡 목록 접기 ---------- */
+/* ---------- Library collapse (v4): 목록 머리의 접기 버튼 + 오른쪽 세로 손잡이 ---------- */
+.library-collapse-btn,
+.library-reopen-tab { display: none; }
+
 @media (min-width: 1024px) {
   .workspace { grid-template-columns: minmax(0, 1fr) 320px !important; }
   body.library-collapsed .workspace {
@@ -625,7 +628,67 @@ html[data-theme="studio"] textarea {
     max-width: 1220px !important;
   }
   body.library-collapsed .library-panel { display: none !important; }
+
+  .library-collapse-btn {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .library-collapse-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  body.library-collapsed .library-reopen-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    padding: 16px 9px;
+    border: 1px solid var(--accent-border, var(--border));
+    border-right: none;
+    border-radius: 12px 0 0 12px;
+    background: var(--accent);
+    color: #FFFFFF;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: -2px 2px 10px rgba(28, 23, 19, 0.18);
+  }
+  body.library-collapsed .library-reopen-tab:hover { padding-right: 13px; }
+  .library-reopen-text {
+    writing-mode: vertical-rl;
+    letter-spacing: 0.15em;
+  }
+  body.focus-mode .library-collapse-btn,
+  body.focus-mode .library-reopen-tab { display: none !important; }
 }
-@media (max-width: 1023px) {
-  #btnLibraryToggle { display: none !important; }
+
+/* 목록 머리줄: 1줄 = 제목 + 접기, 2줄 = 진행 링 */
+@media (min-width: 1024px) {
+  #libraryPanel .library-progress-row {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    row-gap: 6px !important;
+  }
+  #libraryPanel .library-title { flex: 1 1 auto !important; white-space: nowrap !important; order: 1; }
+  #libraryPanel .library-collapse-btn { order: 2; }
+  #libraryPanel #kalimbaProgressRing { order: 3; flex: 1 0 100% !important; }
+  #libraryPanel #kalimbaProgressRing > * { white-space: nowrap; }
 }

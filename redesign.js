@@ -271,28 +271,40 @@
   const LIB_KEY = "kalimba_library_collapsed_v1";
 
   function setupLibraryToggle() {
-    const actions = document.querySelector(".topbar-actions");
-    if (!actions || document.getElementById("btnLibraryToggle")) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "btnLibraryToggle";
-    btn.className = "btn-tool";
-    btn.title = "오른쪽 연습곡 목록을 접거나 펼칩니다";
-    const themeBtn = document.getElementById("btnThemeToggle");
-    actions.insertBefore(btn, themeBtn ? themeBtn.nextSibling : actions.firstChild);
+    const row = document.querySelector("#libraryPanel .library-progress-row");
+    if (!row || document.getElementById("btnLibraryCollapse")) return;
+
+    // 목록 머리줄 오른쪽 끝: 접기 버튼
+    const collapseBtn = document.createElement("button");
+    collapseBtn.type = "button";
+    collapseBtn.id = "btnLibraryCollapse";
+    collapseBtn.className = "library-collapse-btn";
+    collapseBtn.textContent = "접기 ▸";
+    collapseBtn.title = "연습곡 목록을 접고 영상을 크게 봅니다";
+    collapseBtn.setAttribute("aria-controls", "libraryPanel");
+    row.appendChild(collapseBtn);
+
+    // 접었을 때 화면 오른쪽 끝에 남는 세로 손잡이
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.id = "btnLibraryTab";
+    tab.className = "library-reopen-tab";
+    tab.innerHTML = '<span class="library-reopen-text">연습곡 목록</span><span aria-hidden="true">◂</span>';
+    tab.title = "연습곡 목록 펼치기";
+    tab.setAttribute("aria-controls", "libraryPanel");
+    document.body.appendChild(tab);
 
     function apply(collapsed) {
       document.body.classList.toggle("library-collapsed", collapsed);
-      btn.textContent = collapsed ? "☰ 연습곡 목록 펼치기" : "☰ 연습곡 목록 접기";
-      btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
+      collapseBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      tab.setAttribute("aria-expanded", collapsed ? "false" : "true");
       try { localStorage.setItem(LIB_KEY, collapsed ? "1" : "0"); } catch (e) {}
     }
     let saved = false;
     try { saved = localStorage.getItem(LIB_KEY) === "1"; } catch (e) {}
     apply(saved);
-    btn.addEventListener("click", function () {
-      apply(!document.body.classList.contains("library-collapsed"));
-    });
+    collapseBtn.addEventListener("click", function () { apply(true); tab.focus(); });
+    tab.addEventListener("click", function () { apply(false); collapseBtn.focus(); });
   }
 
   function boot() {
