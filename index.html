@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>음플릭스 칼림바 연습실</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <h1 class="brand-title">음플릭스 칼림바 연습실</h1>
+      <span class="brand-sub">인트로 생략 · 구간 반복 실기 스테이지</span>
+    </div>
+    <nav class="topbar-actions" aria-label="도구 메뉴">
+      <button type="button" class="btn-tool" id="btnToggleKalimba" aria-expanded="false" aria-controls="kalimba-panel">
+        건반 배치 · 소리
+      </button>
+      <button type="button" class="btn-tool" id="btnOpenAddModal">
+        + 영상 추가
+      </button>
+      <button type="button" class="btn-tool" id="btnOpenShareModal">
+        공유 · QR
+      </button>
+      <button type="button" class="btn-tool btn-tool-accent" id="btnFocusMode" aria-pressed="false">
+        연주 집중 모드
+      </button>
+    </nav>
+  </header>
+
+  <section id="kalimba-panel" class="kalimba-panel" hidden aria-label="17음 칼림바 건반 배치 및 기준음">
+    <div class="kalimba-panel-inner">
+      <div class="kalimba-panel-head">
+        <div>
+          <span class="kicker">17음 다장조(C) 기준음</span>
+          <h2 class="kalimba-panel-title">건반을 누르면 칼림바 기준음이 울려요</h2>
+          <p class="kalimba-panel-desc">가운데 1(도)을 중심으로 왼쪽(짝수)은 왼손 엄지, 오른쪽(홀수)은 오른손 엄지로 튕깁니다.</p>
+        </div>
+        <div class="kalimba-panel-controls">
+          <button type="button" class="btn-scale" id="btnPlayScale">다장조 음계 차례로 듣기 (1→1')</button>
+          <button type="button" class="btn-close-panel" id="btnCloseKalimba" aria-label="건반 패널 닫기">닫기</button>
+        </div>
+      </div>
+      <div class="tine-board" id="tine-board" role="group" aria-label="17음 칼림바 건반"></div>
+    </div>
+  </section>
+
+  <main class="workspace" id="workspace">
+    <section class="stage-column" aria-label="실기 연주 무대">
+      <article class="stage-card">
+        <header class="stage-header">
+          <div class="stage-title-group">
+            <div class="stage-meta-row">
+              <span class="stage-badge" id="stageCategoryBadge">1단계 기초</span>
+              <span class="stage-range" id="stageKeyRange">1(도) ~ 5(솔)</span>
+            </div>
+            <h2 class="stage-title" id="stageTitle">나비야</h2>
+            <p class="stage-tip" id="stageTip">오른손 5(솔)·3(미)과 왼손 4(파)·2(레)를 번갈아 튕기며 엄지 교차 감각을 익혀요.</p>
+          </div>
+          <a class="btn-youtube-ext" id="btnOpenYoutube" href="https://www.youtube.com/watch?v=gtR9AbMLksI&t=8s" target="_blank" rel="noopener noreferrer">
+            유튜브에서 열기 ↗
+          </a>
+        </header>
+
+        <div class="video-frame" id="videoFrame">
+          <div id="yt-player" class="yt-mount"></div>
+
+          <div class="countin-overlay" id="countin-overlay" hidden aria-live="polite">
+            <div class="countin-box">
+              <span class="countin-label">칼림바를 두 손으로 준비하세요</span>
+              <strong class="countin-num" id="countin-num">3</strong>
+            </div>
+          </div>
+
+          <div class="complete-banner" id="complete-banner" hidden>
+            <span class="complete-msg">이 곡의 연주 구간이 끝났어요</span>
+            <div class="complete-actions">
+              <button type="button" class="btn-banner" id="btnReplaySong">↺ 다시 연주</button>
+              <button type="button" class="btn-banner btn-banner-ok" id="btnMarkDoneBanner">✓ 연습 완료 표시</button>
+              <button type="button" class="btn-banner btn-banner-primary" id="btnNextSong">다음 곡 →</button>
+            </div>
+          </div>
+
+          <div class="file-protocol-notice" id="file-protocol-notice" hidden>
+            <p>탐색기에서 HTML을 직접 열면 유튜브 보안 정책(오류 153)으로 재생이 막힐 수 있습니다. 폴더의 <code>start.bat</code>을 실행해 주세요.</p>
+            <a class="btn-banner btn-banner-primary" id="btnFileFallbackYt" href="https://www.youtube.com/watch?v=gtR9AbMLksI&t=8s" target="_blank" rel="noopener noreferrer">
+              유튜브에서 0:08부터 바로 열기 ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="timeline-wrap">
+          <div class="timeline-bar" id="timelineBar" role="slider" aria-label="연주 구간 타임라인" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div class="timeline-segments" id="timelineSegments"></div>
+            <div class="timeline-loop-range" id="timelineLoopRange" hidden></div>
+            <div class="timeline-playhead" id="timelinePlayhead"></div>
+          </div>
+          <div class="timeline-times">
+            <span id="timeCurrent" class="tabular">0:08</span>
+            <span class="timeline-sep">/</span>
+            <span id="timeEnd" class="tabular">3:12</span>
+            <span class="timeline-loop-label" id="timelineLoopLabel"></span>
+          </div>
+        </div>
+
+        <div class="section-pills" id="sectionPills" role="group" aria-label="단계별 연습 구간"></div>
+
+        <div class="transport-bar">
+          <div class="transport-group" aria-label="재생 제어">
+            <button type="button" class="btn-ctrl btn-play" id="btnPlayPause" title="재생 / 일시정지 (Space)">
+              ▶ 재생
+            </button>
+            <button type="button" class="btn-ctrl" id="btnRestart" title="구간 처음부터 (R)">
+              ↺ 처음부터
+            </button>
+            <button type="button" class="btn-ctrl btn-step" id="btnBack5" title="5초 뒤로 (←)">
+              -5초
+            </button>
+            <button type="button" class="btn-ctrl btn-step" id="btnFwd5" title="5초 앞으로 (→)">
+              +5초
+            </button>
+          </div>
+
+          <div class="transport-group seg-group" role="group" aria-label="반복 모드">
+            <button type="button" class="btn-seg active" data-loop="off">반복 끔</button>
+            <button type="button" class="btn-seg" data-loop="section">구간 반복</button>
+            <button type="button" class="btn-seg" data-loop="song">곡 반복</button>
+          </div>
+
+          <div class="transport-group seg-group" role="group" aria-label="재생 속도">
+            <button type="button" class="btn-seg" data-rate="0.5">0.5×</button>
+            <button type="button" class="btn-seg" data-rate="0.75">0.75×</button>
+            <button type="button" class="btn-seg active" data-rate="1">1.0×</button>
+            <button type="button" class="btn-seg" data-rate="1.25">1.25×</button>
+          </div>
+
+          <div class="transport-group start-group">
+            <button type="button" class="btn-ctrl btn-toggle active" id="btnSkipIntro" aria-pressed="true">
+              인트로 생략 0:08~
+            </button>
+
+            <div class="popover-anchor">
+              <button type="button" class="btn-ctrl" id="btnStartOffsetMenu" aria-expanded="false" aria-controls="startOffsetPopover">
+                시작점 조정 ▾
+              </button>
+              <div class="offset-popover" id="startOffsetPopover" hidden>
+                <div class="offset-popover-head">
+                  <span>현재 시작점: <strong id="offsetCurrentText" class="tabular">0:08</strong></span>
+                </div>
+                <div class="offset-popover-btns">
+                  <button type="button" class="btn-pop" id="btnOffsetMinus">-1초</button>
+                  <button type="button" class="btn-pop" id="btnOffsetPlus">+1초</button>
+                  <button type="button" class="btn-pop" id="btnOffsetSetHere">현재 위치를 시작점으로</button>
+                  <button type="button" class="btn-pop" id="btnOffsetReset">기본값(0:08) 복원</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn-ctrl btn-toggle" id="btnCountIn" aria-pressed="false">
+              3초 준비
+            </button>
+          </div>
+        </div>
+
+        <footer class="stage-shortcuts" aria-label="단축키 안내">
+          <span>단축키:</span>
+          <span><kbd>Space</kbd> 재생·정지</span>
+          <span><kbd>R</kbd> 다시 시작</span>
+          <span><kbd>←</kbd><kbd>→</kbd> 5초 이동</span>
+          <span><kbd>1</kbd>~<kbd>9</kbd> 구간 이동</span>
+          <span><kbd>L</kbd> 반복 전환</span>
+          <span><kbd>F</kbd> 집중 모드</span>
+        </footer>
+      </article>
+    </section>
+
+    <aside class="library-panel" id="libraryPanel" aria-label="연습곡 보관함">
+      <div class="library-head">
+        <div class="library-progress-row">
+          <h2 class="library-title">연습곡 목록</h2>
+          <span class="progress-text tabular" id="progressText">연습 완료 0 / 28곡</span>
+        </div>
+
+        <button type="button" class="beginner-banner" id="btnJumpFirstStep">
+          <span class="beginner-kicker">처음이라면?</span>
+          <span class="beginner-text">도전! 칼림바 첫 걸음 보기 →</span>
+        </button>
+
+        <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="카테고리 필터"></div>
+
+        <div class="library-controls">
+          <label class="search-wrap" for="searchInput">
+            <span class="sr-only">곡 이름 검색</span>
+            <input type="search" id="searchInput" class="search-input" placeholder="곡 이름 · OST 검색">
+          </label>
+          <button type="button" class="btn-sort" id="btnSortToggle" aria-pressed="false">
+            추천 진도순
+          </button>
+        </div>
+      </div>
+
+      <div class="song-list" id="songList" role="list"></div>
+    </aside>
+  </main>
+
+  <!-- + 영상 추가 모달 -->
+  <div class="modal-backdrop" id="add-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+      <div class="modal-head">
+        <h2 id="addModalTitle">새 칼림바 영상 추가</h2>
+        <button type="button" class="btn-modal-close" data-close-modal="add-modal" aria-label="닫기">닫기</button>
+      </div>
+      <form id="addSongForm" class="modal-body">
+        <p class="modal-note">음플릭스 채널에 새로 올라온 칼림바 영상 링크를 넣으면 바로 연습 목록에 추가됩니다. 이 브라우저에 자동 저장됩니다.</p>
+
+        <label class="field">
+          <span class="field-label">유튜브 주소 또는 영상 ID *</span>
+          <input type="text" id="addUrlInput" required placeholder="https://www.youtube.com/watch?v=... 또는 영상 ID">
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">곡 제목 *</span>
+            <input type="text" id="addTitleInput" required placeholder="예: 고향의 봄">
+          </label>
+          <label class="field field-small">
+            <span class="field-label">인트로 건너뛰기(초)</span>
+            <input type="number" id="addIntroInput" min="0" max="120" value="8">
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">분류</span>
+            <select id="addCategoryInput">
+              <option value="basic">1단계 기초</option>
+              <option value="ost">음플릭스 OST</option>
+              <option value="extra">추천 확장곡</option>
+              <option value="guide">기초 강좌</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">부제 또는 음역 (선택)</span>
+            <input type="text" id="addSubtitleInput" placeholder="예: 1단계 연습곡 · 한국 동요">
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label">연습 구간 (선택, 쉼표로 구분)</span>
+          <input type="text" id="addSectionsInput" placeholder="예: 1. 아주 느리게=8, 2. 조금 느리게=48, 3. 원래 빠르기=85">
+          <span class="field-hint">비워 두면 지정한 시작점(기본 0:08)부터 재생하는 기본 구간이 자동 생성됩니다.</span>
+        </label>
+
+        <p class="form-error" id="addFormError" hidden></p>
+
+        <div class="modal-foot">
+          <button type="button" class="btn-modal-cancel" data-close-modal="add-modal">취소</button>
+          <button type="submit" class="btn-modal-submit">목록에 추가하고 열기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 공유 · QR 모달 -->
+  <div class="modal-backdrop" id="share-modal" hidden>
+    <div class="modal-dialog modal-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="modal-head">
+        <h2 id="shareModalTitle">현재 곡 공유 · QR</h2>
+        <button type="button" class="btn-modal-close" data-close-modal="share-modal" aria-label="닫기">닫기</button>
+      </div>
+      <div class="modal-body share-body">
+        <p class="modal-note" id="shareSongInfo">선택한 곡과 시작 구간 링크를 바로 공유할 수 있습니다.</p>
+        <div class="qr-box" id="qrBox">
+          <img id="qrImage" alt="현재 연습곡 QR 코드" width="220" height="220">
+          <p class="qr-fallback" id="qrFallback" hidden>QR 이미지를 불러오지 못했습니다. 아래 주소를 복사해 전달해 주세요.</p>
+        </div>
+        <p class="share-local-note" id="shareLocalNote" hidden>
+          현재 로컬/파일 주소로 열려 있어 다른 기기에서 바로 접속되지 않습니다. GitHub Pages 등에 올린 뒤 QR을 스캔하면 학생 태블릿에서 바로 열립니다.
+        </p>
+        <div class="share-url-row">
+          <input type="text" id="shareUrlInput" readonly aria-label="공유 주소">
+          <button type="button" class="btn-modal-submit" id="btnCopyShareUrl">주소 복사</button>
+        </div>
+        <span class="copy-status" id="copyStatus" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="songs.js?v=3"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>
