@@ -684,7 +684,7 @@ body.pa-v5.pa-wide .pa-wide-btn { background: color-mix(in srgb, var(--accent) 2
 body.pa-v5.pa-wide .stage-card .pa-player,
 body.pa-v5.pa-wide .pa-guide,
 body.pa-v5.pa-wide.focus-mode .pa-deck { max-width: none !important; }
-body.pa-v5.pa-wide .stage-card .pa-player .video-frame { width: 100% !important; }
+body.pa-v5.pa-wide .stage-card .pa-player .video-frame { width: 100% !important; aspect-ratio: auto !important; }
 @media (orientation: portrait) and (max-width: 600px) {
   body.pa-v5 .pa-btn.pa-wide-btn { display: none !important; }
 }

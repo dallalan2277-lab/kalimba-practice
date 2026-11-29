@@ -181,7 +181,45 @@
       const wl = wideBtn.querySelector(".pa-wlbl");
       if (wl) wl.textContent = on ? "맞춤" : "넓게";
       try { localStorage.setItem(WIDE_KEY, on ? "1" : "0"); } catch (e) {}
+      queueFit();
     }
+    /* 넓게: 영상 높이는 '한 화면 맞춤' 높이로 두고, 가로만 화면 폭까지 늘린다.
+       유튜브는 틀이 넓어지면 양옆에 검은 띠를 넣으므로, 16:9 크기의 영상을 scaleX로 늘린다. */
+    function fitWide() {
+      const frame = $("videoFrame");
+      if (!frame) return;
+      const yt = frame.querySelector("#yt-player, iframe");
+      const clear = () => {
+        frame.style.removeProperty("height");
+        if (yt) ["width", "height", "transform", "transform-origin"].forEach((k) => yt.style.removeProperty(k));
+      };
+      if (!document.body.classList.contains("pa-wide")) { clear(); return; }
+      const W = frame.clientWidth;
+      if (!W) return;
+      const chrome = parseFloat(getComputedStyle(document.body).getPropertyValue("--pa-chrome")) || 300;
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const H = Math.round(Math.min(W * 9 / 16, Math.max(120, vh - chrome)));
+      frame.style.setProperty("height", H + "px", "important");
+      if (!yt) return;
+      const natW = H * 16 / 9;
+      const sx = W / natW;
+      if (sx <= 1.01) {
+        ["width", "transform", "transform-origin"].forEach((k) => yt.style.removeProperty(k));
+        yt.style.setProperty("height", "100%", "important");
+        return;
+      }
+      yt.style.setProperty("width", natW + "px", "important");
+      yt.style.setProperty("height", H + "px", "important");
+      yt.style.setProperty("transform-origin", "0 0");
+      yt.style.setProperty("transform", "scaleX(" + sx.toFixed(4) + ")");
+    }
+    let fitTimer = 0;
+    function queueFit() { clearTimeout(fitTimer); fitTimer = setTimeout(fitWide, 30); }
+    if (window.ResizeObserver) new ResizeObserver(queueFit).observe(player);
+    window.addEventListener("resize", queueFit);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", queueFit);
+    new MutationObserver(queueFit).observe(document.body, { attributes: true, attributeFilter: ["class", "data-pa-mode"] });
+    new MutationObserver(queueFit).observe($("videoFrame"), { childList: true, subtree: true });
     let wideSaved = false;
     try { wideSaved = localStorage.getItem(WIDE_KEY) === "1"; } catch (e) {}
     setWide(wideSaved);
