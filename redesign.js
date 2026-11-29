@@ -202,6 +202,8 @@
       "keydown",
       function (e) {
         if (!kbdPlayMode || e.repeat) return;
+        // Ctrl·Alt·Win 조합(캡처 Ctrl+Shift+S, 새로고침 Ctrl+R 등)은 브라우저에 그대로 넘긴다
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         const tag = e.target && e.target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         const key = (e.key || "").toLowerCase();

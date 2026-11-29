@@ -1425,6 +1425,7 @@
     document.addEventListener("keydown", (e) => {
       const tag = document.activeElement ? document.activeElement.tagName : "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (!els.addModal.hidden || !els.shareModal.hidden) {
         if (e.key === "Escape") {
           closeModal(els.addModal);
