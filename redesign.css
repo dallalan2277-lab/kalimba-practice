@@ -1,0 +1,599 @@
+/* ==========================================================================
+   음플릭스 칼림바 연습실 — Play-Along 17-Key Redesign Layer (v1)
+   Based on Warm Editorial (Behance Workbook / Dribbble Ronas IT)
+   + Studio Dark toggle (Dribbble PickupMusic / Behance BEATU)
+   ========================================================================== */
+
+:root,
+html[data-theme="editorial"] {
+  --bg: #F5F2EC;
+  --surface: #FFFFFF;
+  --surface-soft: #EFEAE2;
+  --border: #E3DACD;
+  --ink: #1C1713;
+  --ink-muted: #6C6258;
+  --accent: #B85A34;
+  --accent-hover: #9B4725;
+  --accent-tint: #FBF0EA;
+  --accent-border: rgba(184, 90, 52, 0.30);
+  --slate-blue: #5C7C86;
+  --slate-tint: #EDF3F5;
+  --sage: #2D7A59;
+  --sage-tint: #EAF5F0;
+  --stage: #161310;
+  --stage-panel: #1F1B17;
+  --stage-accent: #D9643A;
+  --wood-top: #EFE6D8;
+  --wood-bottom: #E2D3BE;
+  --wood-border: #D2BFA6;
+  --radius: 14px;
+}
+
+html[data-theme="studio"] {
+  --bg: #0E0D0C;
+  --surface: #181614;
+  --surface-soft: #221E1B;
+  --border: #2F2925;
+  --ink: #F5F1EC;
+  --ink-muted: #A3988C;
+  --accent: #D9643A;
+  --accent-hover: #C2522A;
+  --accent-tint: rgba(217, 100, 58, 0.16);
+  --accent-border: rgba(217, 100, 58, 0.40);
+  --slate-blue: #7EA5B2;
+  --slate-tint: rgba(126, 165, 178, 0.16);
+  --sage: #44A87B;
+  --sage-tint: rgba(68, 168, 123, 0.18);
+  --stage: #080706;
+  --stage-panel: #12100E;
+  --stage-accent: #E8744A;
+  --wood-top: #2B231C;
+  --wood-bottom: #1E1813;
+  --wood-border: #3E3228;
+}
+
+body {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+/* ---------- 1. Compact Editorial Topbar ---------- */
+.topbar {
+  background: color-mix(in srgb, var(--bg) 90%, transparent) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border) !important;
+  min-height: 54px !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+.brand-title {
+  font-family: var(--font-display, "Gowun Batang", Georgia, serif) !important;
+  color: var(--ink) !important;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  color: var(--ink-muted) !important;
+}
+
+.topbar-actions .btn-tool {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.topbar-actions .btn-tool:hover {
+  border-color: var(--accent) !important;
+}
+
+.topbar-actions .btn-tool.is-active,
+.topbar-actions .btn-tool[aria-expanded="true"] {
+  background: var(--accent-tint) !important;
+  color: var(--accent) !important;
+  border-color: var(--accent-border) !important;
+}
+
+.topbar-actions .btn-tool-accent {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+  border-color: var(--accent) !important;
+}
+
+.topbar-actions .btn-tool-accent:hover {
+  background: var(--accent-hover) !important;
+}
+
+/* ---------- 2. One-Screen Workspace Layout ---------- */
+.workspace {
+  padding-top: 10px !important;
+  padding-bottom: 12px !important;
+  gap: 14px !important;
+}
+
+.stage-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 12px rgba(28, 23, 19, 0.05) !important;
+  color: var(--ink) !important;
+  padding: 12px 14px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Compact editorial song header */
+.stage-header {
+  padding: 0 0 6px 0 !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+#stageCategoryBadge {
+  background: var(--accent-tint) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--accent-border) !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+
+#stageKeyRange {
+  background: var(--slate-tint) !important;
+  color: var(--slate-blue) !important;
+  border: 1px solid color-mix(in srgb, var(--slate-blue) 28%, transparent) !important;
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+#stageTitle {
+  font-family: var(--font-display, "Gowun Batang", Georgia, serif) !important;
+  color: var(--ink) !important;
+  font-size: clamp(18px, 1.8vw, 22px) !important;
+  margin: 2px 0 0 0 !important;
+}
+
+#stageTip {
+  color: var(--ink-muted) !important;
+  font-size: 12.5px !important;
+  margin: 2px 0 0 0 !important;
+}
+
+/* Cap video frame height on desktop/tablet so Video + Controls + 17-Key Kalimba fit in 1 viewport! */
+.stage-card .video-frame {
+  background: var(--stage) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  aspect-ratio: auto !important;
+  height: clamp(205px, 31vh, 295px) !important;
+  width: 100% !important;
+}
+
+body.focus-mode .stage-card .video-frame {
+  height: clamp(240px, 38vh, 360px) !important;
+}
+
+.stage-card .video-frame iframe,
+.stage-card .video-frame .yt-mount {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Timeline & Section Pills & Transport Bar */
+.timeline-wrap {
+  background: var(--stage-panel) !important;
+  border-radius: 10px !important;
+  padding: 7px 12px !important;
+  margin: 0 !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.section-pills {
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 6px !important;
+}
+
+.section-pills button {
+  background: var(--surface-soft) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  padding: 6px 11px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+.section-pills button.is-active,
+.section-pills button[aria-pressed="true"] {
+  background: var(--accent-tint) !important;
+  color: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+
+.transport-bar {
+  background: var(--surface-soft) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  padding: 6px 10px !important;
+  margin: 0 !important;
+  gap: 6px !important;
+}
+
+.transport-bar button {
+  border-radius: 8px !important;
+}
+
+#btnPlayPause {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+  border-color: var(--accent) !important;
+}
+
+#btnPlayPause:hover {
+  background: var(--accent-hover) !important;
+}
+
+.stage-shortcuts {
+  font-size: 11px !important;
+  color: var(--ink-muted) !important;
+  padding: 2px 2px 0 !important;
+  margin: 0 !important;
+  opacity: 0.85;
+}
+
+/* ---------- 3. Inline Play-Along 17-Key Kalimba Deck ---------- */
+#kalimba-panel.is-inline-deck {
+  position: static !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 2px 0 0 0 !important;
+}
+
+#kalimba-panel.is-inline-deck[hidden] {
+  display: none !important;
+}
+
+#kalimba-panel.is-inline-deck .kalimba-panel-inner {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 10px 12px 12px !important;
+  background: linear-gradient(180deg, var(--wood-top) 0%, var(--wood-bottom) 100%) !important;
+  border: 1px solid var(--wood-border) !important;
+  border-radius: 14px !important;
+}
+
+#kalimba-panel.is-inline-deck .kalimba-panel-head {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 6px !important;
+}
+
+#kalimba-panel.is-inline-deck .kicker,
+#kalimba-panel.is-inline-deck .kalimba-panel-desc {
+  display: none !important;
+}
+
+#kalimba-panel.is-inline-deck .kalimba-panel-title {
+  font-family: var(--font-display, "Gowun Batang", Georgia, serif) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: var(--ink) !important;
+  margin: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kalimba-play-badge {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
+
+.kalimba-panel-controls {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.kalimba-panel-controls button {
+  font-size: 11.5px !important;
+  padding: 4px 9px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  cursor: pointer;
+  font-weight: 600 !important;
+}
+
+.kalimba-panel-controls button.is-active {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+  border-color: var(--accent) !important;
+}
+
+/* Left / Center / Right Thumb Guide + Wooden Bridge */
+.kalimba-thumb-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding: 0 4px 5px;
+  user-select: none;
+}
+
+.kalimba-thumb-center {
+  background: var(--accent-tint);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.kalimba-bridge-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #875230 0%, #B17248 50%, #875230 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  margin-bottom: 2px;
+}
+
+/* Full-width 17-column responsive playable tine board (NO horizontal scroll!) */
+#kalimba-panel.is-inline-deck #tine-board {
+  display: grid !important;
+  grid-template-columns: repeat(17, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  align-items: start !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (min-width: 768px) {
+  #kalimba-panel.is-inline-deck #tine-board {
+    gap: 5px !important;
+  }
+}
+
+#kalimba-panel.is-inline-deck #tine-board .tine-key {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 4px 1px 7px !important;
+  border-radius: 0 0 10px 10px !important;
+  border: 1px solid #C2C7D0 !important;
+  background: linear-gradient(180deg, #F7F8FA 0%, #E7EAEE 62%, #D5DAE1 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 6px rgba(20, 16, 12, 0.16) !important;
+  color: #1C1713 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 1px !important;
+  cursor: pointer !important;
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+  transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.1s ease, border-color 0.1s ease !important;
+  position: relative !important;
+}
+
+/* Symmetric physical kalimba tine heights tuned to fit 1 screen */
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(1),
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(17) { height: 76px !important; }
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(2),
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(16) { height: 82px !important; }
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(3),
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(15) { height: 88px !important; }
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(4),
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(14) { height: 94px !important; }
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(5),
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(13) { height: 100px !important; }
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(6),
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(12) { height: 106px !important; }
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(7),
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(11) { height: 112px !important; }
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(8),
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(10) { height: 118px !important; }
+#kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(9)  { height: 126px !important; }
+
+body.focus-mode #kalimba-panel.is-inline-deck #tine-board .tine-key:nth-child(9) {
+  height: 146px !important;
+}
+
+#kalimba-panel.is-inline-deck #tine-board .tine-key.is-in-range {
+  background: linear-gradient(180deg, #FFFDF9 0%, #FDE9DC 64%, #F6D0B8 100%) !important;
+  border-color: #DC8D66 !important;
+}
+
+#kalimba-panel.is-inline-deck #tine-board .tine-key.is-center {
+  border-width: 1.5px !important;
+  border-color: var(--accent) !important;
+}
+
+#kalimba-panel.is-inline-deck #tine-board .tine-key:hover {
+  border-color: var(--accent) !important;
+}
+
+#kalimba-panel.is-inline-deck #tine-board .tine-key.is-playing,
+#kalimba-panel.is-inline-deck #tine-board .tine-key:active {
+  transform: translateY(4px) scaleY(0.97) !important;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-hover) 100%) !important;
+  border-color: var(--accent-hover) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 0 3px rgba(184, 90, 52, 0.30), 0 2px 4px rgba(0, 0, 0, 0.22) !important;
+}
+
+#kalimba-panel.is-inline-deck #tine-board .tine-key.is-playing *,
+#kalimba-panel.is-inline-deck #tine-board .tine-key:active * {
+  color: #FFFFFF !important;
+}
+
+#kalimba-panel.is-inline-deck .tine-pitch {
+  display: none !important;
+}
+
+#kalimba-panel.is-inline-deck .tine-num {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+}
+
+#kalimba-panel.is-inline-deck .tine-solfege {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  color: #6C6258 !important;
+}
+
+.tine-kbd-cap {
+  display: none;
+  margin-bottom: auto;
+  margin-top: 2px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(28, 23, 19, 0.16);
+  color: #4A4139;
+}
+
+#kalimba-panel.is-kbd-mode .tine-kbd-cap {
+  display: inline-block;
+}
+
+/* ---------- 4. Sidebar Library & Circular Progress Ring ---------- */
+.library-panel {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 12px rgba(28, 23, 19, 0.05) !important;
+  color: var(--ink) !important;
+}
+
+.library-head {
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.kalimba-ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.kalimba-ring-svg {
+  width: 44px;
+  height: 44px;
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+}
+
+.kalimba-ring-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 5;
+}
+
+.kalimba-ring-fill {
+  fill: none;
+  stroke: var(--sage);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease;
+}
+
+.kalimba-ring-pct {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sage);
+  background: var(--sage-tint);
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-left: auto;
+}
+
+#btnJumpFirstStep {
+  background: var(--accent-tint) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--accent-border) !important;
+  border-radius: 10px !important;
+}
+
+#searchInput {
+  background: var(--surface-soft) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+}
+
+#categoryTabs button {
+  background: var(--surface-soft) !important;
+  color: var(--ink-muted) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+}
+
+#categoryTabs button.is-active,
+#categoryTabs button[aria-selected="true"] {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+  border-color: var(--accent) !important;
+}
+
+.song-item,
+.song-card {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--ink) !important;
+  border-radius: 12px !important;
+}
+
+.song-item.is-active,
+.song-card.is-active {
+  background: var(--accent-tint) !important;
+  border-color: var(--accent) !important;
+}
+
+/* Studio dark text legibility fixes */
+html[data-theme="studio"] .modal-card,
+html[data-theme="studio"] .modal-dialog {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--border) !important;
+}
+
+html[data-theme="studio"] input,
+html[data-theme="studio"] select,
+html[data-theme="studio"] textarea {
+  background: var(--surface-soft) !important;
+  color: var(--ink) !important;
+  border-color: var(--border) !important;
+}
