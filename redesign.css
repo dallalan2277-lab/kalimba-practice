@@ -597,3 +597,18 @@ html[data-theme="studio"] textarea {
   color: var(--ink) !important;
   border-color: var(--border) !important;
 }
+
+/* ---------- Phone fit (v2): 상단바 고정 해제, 칼림바 건반 폭 넓히기 ---------- */
+@media (max-width: 600px) {
+  .topbar { position: static !important; }
+  .workspace { padding-left: 6px !important; padding-right: 6px !important; }
+  .stage-card { padding-left: 8px !important; padding-right: 8px !important; }
+  #kalimba-panel.is-inline-deck .kalimba-panel-inner { padding-left: 6px !important; padding-right: 6px !important; }
+  #kalimba-panel.is-inline-deck #tine-board { gap: 2px !important; }
+  #kalimba-panel.is-inline-deck #tine-board .tine-key { padding-left: 0 !important; padding-right: 0 !important; }
+}
+/* 터치 전용 기기에서는 PC 키보드 안내를 숨김 */
+@media (hover: none) and (pointer: coarse) {
+  #btnKbdPlayMode,
+  #kalimba-panel.is-inline-deck .tine-kbd-cap { display: none !important; }
+}
