@@ -282,7 +282,7 @@
   // y = 칸 맨 위. 칸 = [점 줄 0.42f] + [숫자]. 높이 cellH = 1.4f. 아래 점(옥타브 < 0)이면 숫자를 점 줄 쪽으로 올리고 점을 아래에 둔다.
   function numberCell(parent, o) {
     const h = o.head || o.grace, sp = o.sp, sc = o.scale || (o.grace && !o.head ? GRACE_NUM : 1);
-    const f = numFont(sp) * sc, x = o.x, y = o.y;
+    const f = (o.numberStyle?.font ?? numFont(sp)) * sc, x = o.x, y = o.y;
     const n = h.number, alter = h.alter || 0;
     const digit = h.digit != null ? h.digit : ixSafe(n) + 1;
     const octave = h.octave != null ? h.octave : Math.floor((n - 1) / 7);
@@ -301,7 +301,7 @@
       el("path", { d: PATHS[an].d, transform: "translate(" + r2(x - f * 0.32 - PATHS[an].w * s - 1) + " " + r2(base - f * 0.55) + ") scale(" + r2(s, 3) + ")", class: "nacc" }, g);
     }
     const colorOf = o.colorOf || (() => "var(--paper-muted, #8a8473)");
-    el("rect", { x: r2(x - f * 0.32), y: r2(base + (below ? f * 0.37 : f * 0.14)), width: r2(f * 0.64), height: 2, rx: 1,
+    el("rect", { x: r2(x - f * 0.32), y: r2(base + (below ? f * 0.37 : f * 0.14)), width: r2(f * 0.64), height: o.numberStyle?.underline ?? 2, rx: 1,
       fill: colorOf(n, alter), class: "uline" }, g);
     return g;
   }
@@ -464,7 +464,8 @@
     const stemW = Math.max(1, 0.12 * sp), lth = Math.max(1, 0.16 * sp);
     const laneY = opts.numberLaneY != null ? opts.numberLaneY : opts.laneY;
     const showNums = !!opts.numbers && isFinite(laneY);
-    const cellH = numFont(sp) * 1.4;
+    const numberStyle = showNums && opts.numberStyle;
+    const cellH = numberStyle?.cellH ?? numFont(sp) * 1.4;
     const split = opts.splitTies || {};
     const openTies = split.open !== false, closeTies = split.close !== false;
     const headXf = typeof opts.headX === "function" ? opts.headX : null;
@@ -589,7 +590,8 @@
       const e = rec.e, list = e.graces, s = GRACE, ghw = HEAD_W * sp * s, gsw = Math.max(1, stemW * 0.85);
       const cx = new Array(list.length);
       for (let k = list.length - 1; k >= 0; k--) {
-        cx[k] = k === list.length - 1 ? mainEdge - 1.32 * sp : cx[k + 1] - 1.4 * sp - (list[k + 1].accidental ? 0.75 * sp : 0);
+        const gap = numberStyle?.graceGap ?? 0;
+        cx[k] = k === list.length - 1 ? mainEdge - Math.max(1.32 * sp, gap) : cx[k + 1] - Math.max(1.4 * sp, gap) - (list[k + 1].accidental ? 0.75 * sp : 0);
       }
       rec.graceX = new Map();
       list.forEach((gr, k) => {
@@ -782,7 +784,7 @@
         list.sort((a, b) => b.h.number - a.h.number || (b.h.alter || 0) - (a.h.alter || 0));
         list.forEach(({ h, x }, i) => {
           const y = laneY + i * cellH;
-          numberCell(kn(h.sheetIndex, h), { x, y, head: h, sp, colorOf });
+          numberCell(kn(h.sheetIndex, h), { x, y, head: h, sp, colorOf, numberStyle });
           grow(y, y + cellH);
         });
       }
@@ -791,7 +793,7 @@
         if (r.L !== L || !r.graceX) continue;
         for (const [gr, x] of r.graceX) {
           if (gr.sheetIndex == null) continue;
-          numberCell(kn(gr.sheetIndex, gr, true), { x, y: laneY, grace: gr, sp, scale: GRACE_NUM, colorOf });
+          numberCell(kn(gr.sheetIndex, gr, true), { x, y: laneY, grace: gr, sp, scale: GRACE_NUM, colorOf, numberStyle });
           grow(laneY, laneY + cellH * GRACE_NUM);
         }
       }

@@ -102,15 +102,17 @@
   }
 
   // 한 sp에서 마디 자연 폭. pos(tick)는 slice x0 기준(늘림 배율을 곱함), pre는 늘리지 않는 앞머리(중간 박자표).
+  // 고정 악보는 오선이 작아져도 숫자와 옥타브 점의 크기를 유지한다.
+  const numberStyle = { font: 22, cellH: 34, underline: 3, graceGap: 17 };
   function widthsAt(info, sp, G, numbers, withTs) {
-    const f = G.numFont(sp), hw = G.metrics(sp).head.w;
+    const f = numberStyle.font, hw = G.metrics(sp).head.w;
     const pos = new Map();
     let x = 1.5 * sp;
     const L = info.list;
     for (let i = 0; i < L.length; i++) {
       const o = L[i];
       if (o.acc) x += o.acc * 1.0 * sp + (o.acc - 1) * 0.25 * sp;
-      x += o.gr * 1.4 * sp + o.gacc * 0.8 * sp;
+      x += o.gr * (numbers ? Math.max(1.4 * sp, numberStyle.graceGap) : 1.4 * sp) + o.gacc * 0.8 * sp;
       pos.set(o.t, x);
       const nt = i + 1 < L.length ? L[i + 1].t : info.len;
       let adv = space(sp, Math.max(12, nt - o.t) / 48);
@@ -188,7 +190,7 @@
 
     /* ── 배치 계산 ── */
     function plan(sp, pw, ph, maxPer) {
-      const cellH = G.metrics(sp).cellH;
+      const cellH = numberStyle.cellH;
       const fs = Math.max(11, Math.min(14, 0.95 * sp));       // 마디 번호 글자(G.measureText 기본과 같음)
       const labelH = Math.max(1.1 * sp, 0.72 * fs - 0.1 * sp);      // 목업과 같은 1.1sp(아주 작은 sp에서만 조금 늘림). 마디 번호 잉크가 1~2px 위로 나올 수 있으나 그 자리(줄 왼쪽 끝) 위 줄에는 그림이 없다
       const clefW = 3.4 * sp;
@@ -408,7 +410,7 @@
           G.measureText(sys, { x: x0 + R.head, y: lab, text: "스윙 ♪♪ 길게·짧게", sp, cls: "swing" });
         }
         G.engrave(sys, slices, {
-          sp, yTop, numbers, numberLaneY: laneY, colorOf: colorOf || undefined, byIndex,
+          sp, yTop, numbers, numberStyle, numberLaneY: laneY, colorOf: colorOf || undefined, byIndex,
           splitTies: { open: R.i < nLines - 1, close: R.i > 0 },
         });
       }
