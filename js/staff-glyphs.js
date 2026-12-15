@@ -861,6 +861,8 @@
 
   const api = {
     VERSION: 1,
+    // 흐르는 악보와 고정 악보에서 오선 크기와 무관하게 같은 숫자를 쓴다.
+    numberStyle: Object.freeze({ font: 22, cellH: 34, underline: 3, graceGap: 17 }),
     NS, PATHS,
     metrics, numFont, yOfStep, pitch,
     el, glyph, staffLines, clef, timeSig, timeSigWidth, barline, measureText, numberCell,

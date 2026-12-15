@@ -35,6 +35,7 @@
   }
 
   function mount(container, { glyphs: G, converter }) {
+    const numberStyle = G.numberStyle;
     const { el } = G;
     const reduced = root.matchMedia("(prefers-reduced-motion: reduce)");
     // 단일 뷰포트 <canvas> + 4마디 비동기 사전 래스터화 타일(ImageBitmap):
@@ -153,7 +154,7 @@
       }
       if (c.isLast) G.barline(g, { x: c.line[c.line.length - 1].x1, y: yTop, sp, kind: "final" });
       G.engrave(g, c.line, {
-        sp, yTop, numbers: true, numberLaneY: c.lane * sp, colorOf,
+        sp, yTop, numbers: true, numberStyle, numberLaneY: c.lane * sp, colorOf,
         headX: c.headX, splitTies: { open: false, close: false }, nextSlices: c.nextSlices
       });
       return svg;
@@ -190,12 +191,12 @@
           const B0 = Math.max(11, 1.35 * s);
           if (!withDiamonds) {
             const top = Math.max(4.5, ext.up + 1.8), lane = top + 4 + Math.max(2.2, ext.down + 0.7);
-            return { top, lane, numY: B0, SH: Math.ceil((lane + 1) * s + ext.stack * G.metrics(s).cellH) };
+            return { top, lane, numY: B0, SH: Math.ceil((lane + 1) * s + ext.stack * numberStyle.cellH) };
           }
-          const h = 0.35 * s * Math.SQRT2, fs = Math.max(11, Math.min(14, 0.95 * s)), f = G.metrics(s).numFont;
+          const h = 0.35 * s * Math.SQRT2, fs = Math.max(11, Math.min(14, 0.95 * s)), f = numberStyle.font;
           const numY = Math.max(B0, 2 * h + 5 + 0.95 * fs);
           const top = Math.max(4.5, ext.up + 1.8 + (numY - B0) / s), lane = top + 4 + Math.max(2.2, ext.down + 0.7);
-          const digits = lane * s + ext.stack * G.metrics(s).cellH;
+          const digits = lane * s + ext.stack * numberStyle.cellH;
           return { top, lane, numY, h, SH: Math.ceil(digits + Math.max(s, 0.02 * f + 6 + 2 * h)) };
         };
         const height = s => geo(s).SH;
@@ -229,7 +230,16 @@
       const avail = Math.max(1, W - judgeX - sp);
       const target = W >= 900 ? 6 : W >= 600 ? 5 : 4;
       const need = 2 * sp / Math.max(0.15, model.stats.q10SlotIoiRaw || 1);
-      ppb = clamp(Math.max(avail / target, need), avail / 8, avail / 3);
+      // 짧은 음이 연달아 나와도 숫자 밑줄 사이에 여백을 둔다.
+      const digitNeed = numberStyle.font * 0.85 / Math.max(0.15, model.stats.minSlotIoiRaw || 1);
+      ppb = Math.max(digitNeed, clamp(Math.max(avail / target, need), avail / 8, avail / 3));
+      // 꾸밈음은 일반 음표 간격 통계에서 빠지므로 실제 연주 시각으로 따로 계산한다.
+      for (let i = 1; i < model.noteIndex.length; i++) {
+        const prev = model.noteIndex[i - 1], next = model.noteIndex[i];
+        if (!prev || !next || (prev.grace < 0 && next.grace < 0)) continue;
+        const beats = next.rawBeat - prev.rawBeat;
+        if (beats > 0) ppb = Math.max(ppb, numberStyle.graceGap / Math.max(0.1, beats));
+      }
       lookahead = (W - judgeX) / ppb;
 
       // 마디별 배치 계산
@@ -273,7 +283,7 @@
         // 임시 오프스크린 SVG에서 음표 좌표/글리프만 1회 추출한다(DOM에 붙이지 않음 → 리플로우 0)
         const probe = el("g", {});
         const { byIndex } = G.engrave(probe, line, {
-          sp, yTop, numbers: true, numberLaneY: lane * sp, colorOf,
+          sp, yTop, numbers: true, numberStyle, numberLaneY: lane * sp, colorOf,
           headX, splitTies: { open: false, close: false }, nextSlices
         });
         let minX = line[0].x0 - 3 * sp;
@@ -294,7 +304,7 @@
           } : null;
           const hdTr = hdEl ? parseTransform(hdEl.getAttribute("transform")) : null;
           const hdPath = hdEl ? cachedPath(hdEl.getAttribute("d")) : null;
-          const dig = digEl ? { x: +digEl.getAttribute("x"), y: +digEl.getAttribute("y") } : null;
+          const dig = digEl ? { x: +digEl.getAttribute("x"), y: +digEl.getAttribute("y"), font: +digEl.getAttribute("font-size") } : null;
           if (cx - 4 * sp < minX) minX = cx - 4 * sp;
           if (cx + 4 * sp > maxX) maxX = cx + 4 * sp;
           notes[index] = {
@@ -447,7 +457,7 @@
           if (n.dig) {
             ctx.fillStyle = "rgba(14,124,107,0.18)";
             ctx.beginPath();
-            ctx.arc(shift + n.dig.x, n.dig.y - sp * 0.42, sp * 0.72, 0, Math.PI * 2);
+            ctx.arc(shift + n.dig.x, n.dig.y - n.dig.font * 0.36, n.dig.font * 0.52, 0, Math.PI * 2);
             ctx.fill();
           }
         } else if (val === 3) {

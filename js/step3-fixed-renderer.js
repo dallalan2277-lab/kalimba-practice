@@ -102,9 +102,8 @@
   }
 
   // 한 sp에서 마디 자연 폭. pos(tick)는 slice x0 기준(늘림 배율을 곱함), pre는 늘리지 않는 앞머리(중간 박자표).
-  // 고정 악보는 오선이 작아져도 숫자와 옥타브 점의 크기를 유지한다.
-  const numberStyle = { font: 22, cellH: 34, underline: 3, graceGap: 17 };
   function widthsAt(info, sp, G, numbers, withTs) {
+    const numberStyle = G.numberStyle;
     const f = numberStyle.font, hw = G.metrics(sp).head.w;
     const pos = new Map();
     let x = 1.5 * sp;
@@ -131,6 +130,7 @@
     if (!container) throw new Error("[step3] mount: 컨테이너가 필요합니다");
     deps = deps || {};
     const G = deps.glyphs || root.KalimbaStaffGlyphs;
+    const numberStyle = G?.numberStyle;
     const C = deps.converter || root.KalimbaScoreConverter;
     if (!G || typeof G.engrave !== "function") throw new Error("[step3] KalimbaStaffGlyphs가 없습니다");
     const doc = container.ownerDocument || root.document;
