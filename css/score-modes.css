@@ -46,16 +46,17 @@
 .step3 .tine .sol,.step3.expanded .tine .sol{font-size:clamp(10px,.9vw,12px);margin:0 0 2px}
 .step3 .tine kbd,.step3.expanded .tine kbd{font-size:10px;padding:0 4px;line-height:1.15}
 
-/* ── STEP 2·3: 낙하 레이어만 숨김(크기는 유지해 measure()가 그대로 돈다) ── */
+/* ── STEP 2·3: 낙하 레이어만 숨김(바깥 칸 크기는 유지해 measure()가 그대로 돌고, 안쪽 수백 개 .note 합성 레이어는 비활성화) ── */
 .step2 #lanes,.step2 #beats,.step2 #notes,.step2 .bridge,.step3 #lanes,.step3 #beats,.step3 #notes,.step3 .bridge{visibility:hidden}
+.score #notes .note,.score #lanes .lane,.score #beats>div,.score .bridge .target{display:none}
 
 /* ── 악보 무대(STEP 2·3 공통). aria-hidden은 악보 SVG에만 ── */
 #scoreStage{position:absolute;inset:0;z-index:1;overflow:hidden;display:none}
 .score #scoreStage{display:block}
 /* .runway는 isolation 쌓임 맥락이라 무대 대신 runway를 올린다: 건반 위로 넘친 옥타브 점이 쪽 버튼을 덮지 않게 */
 .score .runway{z-index:2}
-.score #feedback{font-size:clamp(18px,1.7vw,28px)}
-.score #count{font-size:clamp(40px,6dvh,72px)}
+.score #feedback{font-size:clamp(18px,1.7vw,28px);will-change:transform,opacity}
+.score #count{font-size:clamp(40px,6dvh,72px);will-change:transform,opacity}
 .step3 #feedback,.step3 #count{top:auto;bottom:4px}
 .sheetSvg{display:block;overflow:visible}
 .sheetSvg .paper{fill:var(--paper)}

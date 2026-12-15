@@ -310,7 +310,7 @@
     if (step !== 1) mountRenderer();
   }
 
-  function draw(b, outcomes, st, guide, secPerBeat) {
+  function draw(b, outcomes, st, guide, secPerBeat, ts) {
     if (disabled) return;
     if (st !== lastStatus) {
       // 처음부터(R)·다시 연주 → 준비: 쪽 상태를 처음으로. 일시정지 뒤 다시 시작 → 따라가기로
@@ -318,7 +318,7 @@
       else if (st === "playing" && lastStatus === "paused") pageState.set(songKey, { follow: true, readMeasure: null });
       lastStatus = st;
     }
-    if (renderer) renderer.render(b, outcomes, { status: st, guide: !!guide, secPerBeat });
+    if (renderer) renderer.render(b, outcomes, { status: st, guide: !!guide, secPerBeat, ts });
   }
 
   // 엔진의 reset()(R·다시 연주·곡 반복) 끝에서 부른다. 준비 → 준비처럼 상태가 그대로여도
