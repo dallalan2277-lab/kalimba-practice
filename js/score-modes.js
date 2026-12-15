@@ -392,6 +392,8 @@
     init, applyRoute, commitRoute, loadSong, draw, restart, noteStruck, resize,
     wantExpanded: () => !disabled && !home && step !== 1,
     cueLights: () => disabled || step !== 3,
+    // 낙하 칸(과녁·레인) 효과는 STEP 1에서만. STEP 2·3에서는 그 층이 숨어 있어 강제 레이아웃 비용만 든다
+    laneEffects: () => disabled || step === 1,
     hashSuffix,
     tipText: def => (disabled || step === 1 ? def : TIPS[step]),
     label: () => (disabled || step === 1 ? "" : " · STEP " + step + " " + NAMES[step])

@@ -32,6 +32,7 @@
   const SP_MIN = 6.5;          // 숫자 글자 13px 하한 때문에 이 아래로는 줄이지 않는다(9.4절)
   const SP_FLOOR = 6;          // 한 줄도 안 들어가는 낮은 화면(휴대폰 가로)만 여기까지
   const SP_STEP = 0.25;
+  const SP_DENSE_MIN = 8;      // 숫자가 여러 단으로 쌓이는 곡(두 성부 등): 쪽당 2줄을 지키려고 오선이 이보다 작아지면 대신 쪽당 줄 수를 줄인다(오선 높이 32px 이상)
   const MAX_ROWS = 3;          // 한 쪽 최대 줄 수
   const LAST_STRETCH = 1.3;    // 곡 마지막 줄은 자연 폭의 1.3배까지만 늘린다
   const FADE_MS = 150;
@@ -231,9 +232,21 @@
       for (let s = sp0; s > SP_MIN + 1e-9; s -= SP_STEP) tries.push(s);
       tries.push(SP_MIN);
       let best = null, how = "best";
+      // 다단 숫자 곡은 오선이 너무 작아지기 전에 멈추고, 그 크기에서 들어가는 배치(쪽당 줄 수가 적어도)를 쓴다
+      const dense = preps.some(P => (P.ext.stack || 1) >= 2);
+      const denseMin = dense ? Math.min(SP_DENSE_MIN, sp0) : 0;
+      const fitting = [];
       for (const s of tries) {
+        if (s < denseMin - 1e-9 && best) {
+          // 쪽 수가 가장 적은 배치보다 한 쪽까지만 늘어나면 더 큰 오선을 고른다(남는 세로 자리를 악보 크기에 쓴다)
+          const fewest = best.pages.length;
+          best = fitting.find(pl => pl.pages.length <= fewest + 1) || best;
+          how = "dense";
+          break;
+        }
         const pl = plan(s, pw, ph, maxPer);
         if (pl.two) { best = pl; how = "two"; break; }
+        if (pl.fits) fitting.push(pl);
         if (pl.fits && (!best || pl.pages.length < best.pages.length)) best = pl;
       }
       if (!best) {

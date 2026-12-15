@@ -23,7 +23,7 @@ const cases = {
   edelweiss: [0.5, 0, 32, 32, 96],
   "grandfather-clock": [0.5, -48, 49, 49, 193],
   "canon-in-d": [0.25, 0, 81, 81, 324],
-  greensleeves: [0.5, 0, 32, 32, 96],
+  greensleeves: [0.5, -48, 33, 33, 97],
   carousel: [0.5, 0, 128, 127, 402.23, [72]],
   ocean: [0.25, 0, 70, 70, 280],
   always: [0.5, 0, 91, 88, 272, [111, 165, 218]],
@@ -119,7 +119,11 @@ function invariants(c, allNotes) {
         [...e.graces, ...e.heads].filter(h => h.sheetIndex != null).map(h => h.rawBeat)));
       const left = Math.max(...hits(prev)), right = Math.min(...hits(b));
       assert.ok(left >= pulseBeat(c, start) || right < pulseBeat(c, start));
-      assert.equal(b.rawStart, (left + right) / 2);
+      if (Number.isFinite(left)) assert.equal(b.rawStart, (left + right) / 2);
+      else {
+        assert.ok(prev.rawStart < b.rawStart && b.rawStart < right);
+        assert.ok(right - b.rawStart <= 1 / 48 + 1e-10);
+      }
     }
     for (const v of b.voices) {
       if (v.hidden) {
@@ -186,6 +190,7 @@ function invariants(c, allNotes) {
           assert.equal(h.rawBeat, n.beat);
           assert.deepEqual(m.noteIndex[i], { measure: k, voice: v.voice, event, head, grace, rawBeat: n.beat });
           assert.ok(b.rawStart <= n.beat + 0.12 && n.beat < b.rawEnd, "C-05b");
+          assert.equal(api.measureAtRaw(m, n.beat), k, "C-05b 타격 시각의 마디 " + c.slug + " i=" + i);
         }
         e.heads.forEach((h, i) => check(h, i, -1));
         e.graces.forEach((g, i) => check(g, -1, i));
@@ -217,6 +222,7 @@ function invariants(c, allNotes) {
 function checkSong(c, m) {
   const slug = c.slug, d = m.diagnostics, first = m.measures[0], last = m.measures.at(-1);
   const [grid, start, total, withHits, rawEnd, empty = []] = cases[slug];
+  if (slug === "greensleeves") assert.equal(c.barOffset, 1, "index.html의 greensleeves는 1박 못갖춘마디로 시작");
   assert.equal(m.grid, grid, slug);
   assert.equal(m.swing, slug === "bamyanggang");
   assert.equal(first.startTick, start);
@@ -235,7 +241,7 @@ function checkSong(c, m) {
     else assert.ok(b.voices[0].events[0].heads.every(h => h.tieFromPrev));
   }
   near(last.rawEnd, rawEnd);
-  if (["airplane", "london-bridge", "old-macdonald", "canon-in-d", "carousel", "always",
+  if (["airplane", "london-bridge", "old-macdonald", "canon-in-d", "carousel", "greensleeves",
     "bamyanggang", "dream-adult"].includes(slug)) assert.equal(last.voices[0].events.at(-1).kind, "rest");
   assert.equal(d.collisionsResolved, 0);
   assert.equal(d.lowConfidence, false, "C-12 " + slug);
@@ -266,10 +272,32 @@ function checkSong(c, m) {
   assert.equal(d.graceCount, grace.length);
 
   const times = ticks(m);
+  const bar = number => m.measures.find(b => b.number === number);
+  const eventsIn = number => bar(number).voices[0].events;
+  const rests = allEvents(m).filter(e => e.kind === "rest");
+  const pitches = allEvents(m).flatMap(e => [...e.graces, ...e.heads]).filter(h => h.sheetIndex != null);
+  assert.equal(pitches.filter(h => h.alter).length, ({ greensleeves: 10, carousel: 20, bamyanggang: 26 })[slug] || 0);
+  assert.equal(pitches.filter(h => h.accidental).length, ({ greensleeves: 8, carousel: 22, bamyanggang: 17 })[slug] || 0);
+  if (slug === "carousel" || slug === "always") {
+    const [number, i] = slug === "carousel" ? [26, 92] : [75, 260];
+    const b = bar(number), raw = c.notes[i].beat;
+    assert.ok(b.rawStart < raw && raw < pulseBeat(c, b.startTick / 48));
+    assert.equal(bar(number - 1).rawEnd, b.rawStart);
+    assert.equal(api.measureAtRaw(m, raw), b.index);
+  }
   if (slug === "edelweiss") {
     assert.deepEqual(times.slice(0, 16).map(t => t / 48),
       [0, 2, 3, 6, 8, 9, 12, 14, 15, 16, 17, 18, 21, 24, 26, 27], "C-07");
     assert.ok(times.every(t => t % 24 === 0));
+    for (const number of [31, 32]) {
+      const events = eventsIn(number);
+      assert.equal(events.length, 1);
+      const [e] = events, [h] = e.heads;
+      assert.deepEqual([e.type, e.dots, e.actualTicks, h.number, h.tieFromPrev, h.tieToNext],
+        ["half", 1, 144, 8, false, false]);
+    }
+    assert.deepEqual(times.slice(-2), [90 * 48, 93 * 48]);
+    assert.deepEqual(m.noteIndex.slice(-2).map(l => l.rawBeat), [90.384, 93.772]);
   }
   if (slug === "grandfather-clock") {
     assert.equal(m.rawAudioEnd, 193.0645);
@@ -282,6 +310,22 @@ function checkSong(c, m) {
       assert.equal([...counts.values()].filter(x => x === 3).length, 3);
       assert.equal(times[110], times[112]);
       near(m.noteIndex[112].rawBeat - m.noteIndex[110].rawBeat, 0.1199);
+      const pairs = [...counts].filter(([, n]) => n === 2).map(([tick]) =>
+        m.noteIndex.filter((_, j) => times[j] === tick).map(l => l.rawBeat));
+      assert.equal(pairs.filter(([a, b]) => a === b).length, 64);
+      assert.equal(pairs.filter(([a, b]) => a !== b).length, 21);
+      for (const [number, i] of [[12, 110], [28, 258], [44, 396]]) {
+        const chord = eventAt(m, i), next = eventAt(m, i + 3);
+        assert.equal(m.measures[m.noteIndex[i].measure].number, number);
+        assert.deepEqual(chord.heads.map(h => [h.number, h.tieToNext]), [[2, true], [5, false], [7, true]]);
+        assert.equal(chord.actualTicks, 48);
+        assert.equal(times[i] + chord.actualTicks, times[i + 3]);
+        assert.equal(next.heads[0].number, 5);
+        const held = bar(number).voices[1].events.at(-1);
+        assert.equal(held.offsetTick, next.offsetTick);
+        assert.equal(held.actualTicks, 48);
+        assert.deepEqual(held.heads.map(h => [h.number, h.tieFromPrev]), [[2, true], [7, true]]);
+      }
     }
   }
   if (slug === "carousel") {
@@ -289,6 +333,8 @@ function checkSong(c, m) {
     assert.equal(c.notes.filter(n => n.alter).length, 20);
   }
   if (slug === "greensleeves") {
+    assert.deepEqual([first.number, first.pickup, first.lengthTicks, first.rawEnd], [0, true, 48, 1]);
+    assert.ok(m.measures.every(b => b.voices[0].events[0].heads.every(h => !h.tieFromPrev)));
     const altered = allEvents(m).flatMap(e => e.heads).filter(h => h.alter && h.sheetIndex !== null);
     assert.deepEqual(altered.map(h => h.rawBeat), [5.5, 17.5, 21, 29.5, 40, 42, 65.5, 69, 88, 90]);
     for (const h of altered) assert.equal(h.alter, h.number === 14 ? -1 : 1);
@@ -307,10 +353,35 @@ function checkSong(c, m) {
     assert.deepEqual(m.measures[k].timeSig, { num: 2, den: 4 });
     assert.equal(m.measures[k + 1].startTick, 167 * 48);
     assert.deepEqual(m.measures[k + 1].timeSig, { num: 3, den: 4 });
+    for (const number of [37, 38, 56, 91]) {
+      const events = eventsIn(number);
+      assert.equal(events.length, 1);
+      const [e] = events;
+      assert.deepEqual([e.type, e.dots, e.actualTicks], number === 56 ? ["half", 0, 96] : ["half", 1, 144]);
+    }
+    const held = eventsIn(56)[0].heads[0];
+    assert.ok(held.tieFromPrev && held.tieToNext);
+    assert.deepEqual(eventsIn(57).map(e => [e.kind, e.actualTicks]),
+      [["note", 48], ["rest", 48], ["note", 24], ["note", 24]]);
+    assert.deepEqual(rests.map(e => e.actualTicks), Array(7).fill(48));
   }
   if (slug === "canon-in-d") {
     assert.equal(m.stats.maxLedgerAbove, 2);
     assert.ok(allEvents(m).some(e => e.type === "16th"));
+    for (const number of [41, 44, 57, 58, 59, 61]) {
+      assert.ok(eventsIn(number).every(e => e.kind === "note" && e.actualTicks % 48 === 0));
+    }
+    assert.deepEqual(rests.map(e => e.actualTicks), [48, 96]);
+    assert.equal(eventsIn(64).at(-1).kind, "rest");
+  }
+  if (slug === "ocean") {
+    assert.deepEqual(eventsIn(1).map(e => e.actualTicks), Array(8).fill(24));
+    assert.deepEqual(eventsIn(1).slice(0, 3).map(e => e.heads[0].number), [3, 10, 9]);
+    assert.equal(eventAt(m, 172).actualTicks, 48);
+  }
+  const restCounts = { ocean: [0, 11, 7, 0, 0], bamyanggang: [0, 58, 38, 0, 6], "dream-adult": [6, 8, 8, 2, 0] };
+  if (restCounts[slug]) {
+    assert.deepEqual([12, 24, 48, 96, 144].map(t => rests.filter(e => e.actualTicks === t).length), restCounts[slug]);
   }
   if (slug === "ocean" || slug === "dream-adult") assert.equal(m.stats.maxLedgerAbove, 3);
   if (["airplane", "london-bridge", "ode-to-joy"].includes(slug)) {
@@ -375,12 +446,49 @@ const extraModel = invariants(extra, extra.notes);
 assert.equal(extraModel.grid, 0.25);
 assert.equal(extraModel.stats.maxChordStack, 2);
 assert.deepEqual(extraModel.measures[1].voices[0].beams[0].levels, [2, 2, 2]);
+// i=11은 마디를 넘은 붙임줄 뒤의 독립 타격이므로 ♭을 다시 쓴다.
 assert.deepEqual([1, 3, 4, 10, 11, 12].map(i => {
   const l = extraModel.noteIndex[i];
   return eventAt(extraModel, i).heads[l.head].accidental;
-}), ["sharp", null, "natural", "flat", null, "natural"]);
+}), ["sharp", null, "natural", "flat", "flat", "natural"]);
 assert.ok(eventAt(extraModel, 10).heads[0].tieToNext);
 assert.ok(extraModel.measures[2].voices[0].events[0].heads[0].tieFromPrev);
+
+// 앞 마디의 임시표를 붙임줄 머리로 새 마디에 전파하지 않는다.
+for (const alter of [1, -1]) {
+  for (const repeat of [0, alter]) {
+    const notes = [note(0, 3, 3), note(3, 4, 2, alter), note(5, 4, 1, repeat), note(6, 4, 1)];
+    const m = invariants({ slug: "tie-accidental", meter: 4, beats: 8, notes }, notes);
+    const first = m.measures[1].voices[0].events[0].heads[0];
+    assert.ok(first.tieFromPrev && first.accidental === null);
+    assert.equal(eventAt(m, 2).heads[0].accidental, repeat === 0 ? null : alter > 0 ? "sharp" : "flat");
+    assert.equal(eventAt(m, 3).heads[0].accidental, repeat === 0 ? null : "natural");
+  }
+}
+
+// 같은 음 재타격이 없어도 음가 차가 큰 화음은 짧은 음만 먼저 끝낸다.
+{
+  const notes = [note(0, 3, 1), note(0.06, 5, 2), note(2, 7, 2)];
+  const m = invariants({ slug: "short-chord-tone", meter: 4, beats: 4, notes }, notes);
+  assert.deepEqual(eventAt(m, 0).heads.map(h => h.tieToNext), [false, true]);
+  assert.deepEqual(m.measures[0].voices[0].events[1].heads.map(h => h.number), [5]);
+}
+
+// 마지막 두 음이 같은 높이여도 정확히 반 박 늦게 쓴 리듬은 당기지 않는다.
+{
+  const notes = [note(0, 8, 3.5), note(3.5, 8, 2.5)];
+  const m = invariants({ slug: "written-offbeat", meter: 3, beats: 6, notes }, notes);
+  assert.equal(eventAt(m, 1).offsetTick, 24);
+  assert.ok(m.measures[1].voices[0].events[0].heads[0].tieFromPrev);
+}
+
+// 정박의 4분음표 흐름 밖에 있는 반 박 쉼, 엇박 앞의 쉼은 유지한다.
+{
+  const notes = [note(0, 3, 0.5), note(1, 5, 0.5), note(1.5, 6, 0.5), note(2.5, 7, 1.5)];
+  const m = invariants({ slug: "phrase-rests", meter: 4, beats: 4, notes }, notes);
+  assert.deepEqual(allEvents(m).filter(e => e.kind === "rest").map(e => [e.offsetTick, e.actualTicks]),
+    [[24, 24], [96, 24]]);
+}
 
 for (const meter of [3, 4]) {
   const notes = [1, 7, 8, 14].map((n, i) => note(i / 2, n, 0.5));

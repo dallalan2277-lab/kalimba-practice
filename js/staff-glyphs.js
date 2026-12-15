@@ -649,6 +649,10 @@
           if (up && ly > need) c -= ly - need;
           if (!up && ly < need) c += need - ly;
         }
+        // 덧줄 위 높은 음(아래 줄기)이 가운데 줄까지 내려온 16분 빔: 2차 빔이 둘째 줄에 걸치면 덧줄을 더 그은 것처럼 보인다.
+        // 줄기를 반 칸 늘려 2차 빔을 줄 사이 칸에 둔다(음이 모두 오선 맨 윗줄 위에 있을 때만)
+        const has16 = (B.levels || []).some(v => v >= 2) || gs.some(r => r.e.type === "16th");
+        if (!up && has16 && Math.abs(slope) < 1e-9 && Math.abs(c - yOf(6)) < 0.05 * sp && gs.every(r => r.geo.yLo <= yTop)) c += 0.5 * sp;
         for (const r of gs) { r.geo.y1 = lineY(r.geo.stemX); r.geo.beamLine = lineY; beamOf.add(r); }
         const th = 0.5 * sp, dir = up ? 1 : -1;
         const seg = (xa, xb, off) => {

@@ -145,16 +145,58 @@
       tupletCount: 0, collisionsResolved, lowConfidence, warnings } };
   }
 
-  function setDurations(track, clean) {
+  function writtenLength(n, clean) {
+    return Math.max(1, Math.round((clean ? n.length : n.mLen) * 4)) * 12;
+  }
+
+  // 정박의 4분음표 흐름 속에서만 짧은 음 뒤의 빈칸을 메운다.
+  // 엇박 쉼, 고립된 8분음표, 프레이즈 사이의 공백은 그대로 둔다.
+  function inQuarterRun(track, i, lenQ, ioi) {
+    if (track[i].tick % B || ioi !== B || (lenQ !== 24 && lenQ !== 36)) return false;
+    const prev = track[i - 1], next = track[i + 1];
+    const fullBeat = e => e.notes.some(n => writtenLength(n, true) === B);
+    return (prev && prev.tick + B === track[i].tick && fullBeat(prev)) ||
+      (track[i + 2]?.tick === next.tick + B && (lenQ === 36 || fullBeat(next)));
+  }
+
+  function setDurations(track, tracks, clean) {
     track.forEach((e, i) => {
       const next = track[i + 1];
       const ioi = next ? next.tick - e.tick : Infinity;
-      const longest = Math.max(...e.notes.map(n => clean ? n.length : n.mLen));
-      const lenQ = Math.max(1, Math.round(longest * 4)) * 12;
-      const fillGap = !clean && ioi - lenQ < B && lenQ >= ioi / 2;
+      let lenQ = Math.max(...e.notes.map(n => writtenLength(n, clean)));
+      // 영상에서 길게 울린 음의 끝이 16분음표만큼 모자랄 때, 뒤의 온박 쉼은 남긴다.
+      if (!clean && e.tick % B === 0 && lenQ >= 3 * B - 12 && lenQ % B === 36 &&
+          ioi - lenQ >= B + 12) lenQ += 12;
+      // 영상 도트 사이의 시각적 간격(연속 8분음표 등)은 실제 쉼이 아니다.
+      const fillGap = clean ? inQuarterRun(track, i, lenQ, ioi) : ioi - lenQ < B && lenQ >= ioi / 2;
       e.duration = e.tupletId != null ? 16 : fillGap ? ioi : Math.min(ioi, lenQ);
       e.notes.sort((a, b) => a.number - b.number);
+      if (e.notes.length < 2 || e.tupletId != null) return;
+      // 같은 성부의 긴 화음만 이어 붙인다. 다른 성부에서 같은 음을 다시 치면
+      // 짧은 음은 그 자리에서 끝나야 한다.
+      for (const n of e.notes) {
+        const d = writtenLength(n, clean);
+        if (d >= Math.min(lenQ, e.duration)) continue;
+        if (d * 1.8 <= lenQ || tracks.some(t => t.some(a =>
+          a.tick === e.tick + d && a.notes.some(h => samePitch(n, h))))) n.holdTicks = d;
+      }
     });
+  }
+
+  // 느려지는 종지에서 같은 음 두 개가 연달아 온마디를 채우는 경우.
+  // 첫 음의 실제 끝과 다음 타격, 곡의 끝이 모두 맞을 때만 기보 경계를 바로잡는다.
+  function alignCadence(chart, track) {
+    const a = track[track.length - 2], b = track[track.length - 1];
+    if (!a || a.notes.length !== 1 || b.notes.length !== 1 || a.tupletId || b.tupletId ||
+        b.graces.length || a.tick % B || !isDownbeatPulse(chart, a.tick / B)) return;
+    const x = a.notes[0], y = b.notes[0], bar = chart.meter;
+    const boundary = a.tick / B + bar, delay = y.m - boundary;
+    if (!samePitch(x, y) || bar < 3 || !isDownbeatPulse(chart, boundary) ||
+        !isDownbeatPulse(chart, boundary + bar) || b.tick !== boundary * B + B / 2 ||
+        delay <= 0.5 || delay >= 1 || x.mLen <= bar || x.mLen >= bar + 1 ||
+        Math.abs(x.m + x.mLen - y.m) > 0.125 || Math.abs(y.m + y.mLen - boundary - bar) > 0.125) return;
+    b.tick = boundary * B;
+    a.duration = b.duration = bar * B;
   }
 
   function makeMeasures(chart, tracks) {
@@ -199,7 +241,7 @@
     if (d < B) return phase + d <= B;
     if (d === B) return !phase || (phase === 24 && !(beats === 4 && o < 96 && o + d > 96));
     if (d === 72) return !phase || (o + d) % B === 0;
-    if (d === 96) return !phase && (beats === 4 || beats === 3);
+    if (d === 96) return !phase && (beats === 4 || beats === 3 || beats === 2);
     if (d === 144) return o === 0 || o === B;
     return d === 192 && o === 0 && beats === 4;
   }
@@ -225,10 +267,13 @@
     while (tick < end) {
       const offsetTick = tick - measure.startTick;
       const phase = offsetTick + measure.beats * B - measure.lengthTicks;
-      const d = measureRest || tupletId != null ? end - tick : split(phase, end - tick, measure.beats, rest);
+      const elapsed = rest ? 0 : tick - source.tick;
+      const notes = rest ? [] : source.notes.filter(n => (n.holdTicks ?? source.duration) > elapsed);
+      const stop = notes.reduce((to, n) => n.holdTicks == null ? to : Math.min(to, source.tick + n.holdTicks), end);
+      const d = measureRest || tupletId != null ? stop - tick : split(phase, stop - tick, measure.beats, rest);
       const tied = !rest && tick > source.tick;
-      const heads = rest ? [] : source.notes.map(n => ({
-        ...pitch(n, tied), tieFromPrev: tied, tieToNext: tick + d < source.tick + source.duration,
+      const heads = notes.map(n => ({
+        ...pitch(n, tied), tieFromPrev: tied, tieToNext: elapsed + d < (n.holdTicks ?? source.duration),
         main: n.v === 0
       }));
       const rawBeat = rest || tied ? null : Math.min(...heads.map(h => h.rawBeat));
@@ -274,9 +319,12 @@
       const hits = m.voices.flatMap(v => v.events.flatMap(e =>
         [...e.graces, ...e.heads].filter(h => h.rawBeat != null).map(h => h.rawBeat)));
       const first = hits.length ? Math.min(...hits) : null;
-      if (previous != null && first != null && (first < m.rawStart || previous >= m.rawStart)) {
-        m.rawStart = (previous + first) / 2;
-        measures[m.index - 1].rawEnd = m.rawStart;
+      const prev = measures[m.index - 1];
+      if (prev && first != null && (first < m.rawStart || (previous != null && previous >= m.rawStart))) {
+        // 직전 마디 전체가 붙임줄이면 첫 타격 한 tick 앞까지만 당긴다.
+        m.rawStart = previous == null ? Math.max((prev.rawStart + first) / 2, first - 1 / B)
+          : (previous + first) / 2;
+        prev.rawEnd = m.rawStart;
         warnings.push("rawStart 순서 보정 (index=" + m.index + ")");
       }
       previous = hits.length ? Math.max(...hits) : null;
@@ -356,7 +404,8 @@
       graces.sort((a, b) => a.rawBeat - b.rawBeat || a.step - b.step);
       heads.sort((a, b) => a.step - b.step);
       for (const h of [...graces, ...heads]) {
-        if (!h.tieFromPrev && h.alter !== (state.get(h.step) ?? 0)) {
+        if (h.tieFromPrev) continue;
+        if (h.alter !== (state.get(h.step) ?? 0)) {
           h.accidental = h.alter > 0 ? "sharp" : h.alter < 0 ? "flat" : "natural";
         }
         state.set(h.step, h.alter);
@@ -440,7 +489,8 @@
       }
       return track.filter(e => e.notes.length);
     });
-    for (const track of tracks) setDurations(track, clean);
+    for (const track of tracks) setDurations(track, tracks, clean);
+    if (!clean && voices === 1) alignCadence(chart, tracks[0]);
     const measures = makeMeasures(chart, tracks);
     tracks.forEach((track, v) => writeTrack(measures, track, v + 1));
     setRawPositions(measures, diagnostics.warnings);

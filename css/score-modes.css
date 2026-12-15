@@ -70,6 +70,8 @@
 .sheetSvg .uline{opacity:.95}
 .kn{transition:fill .12s}
 .kn .hd,.kn .acc,.kn .ndot,.kn .dig,.kn .odot,.kn .nacc{transition:fill .15s}
+/* STEP 2: 흐르는 띠 안의 색 전환은 끈다(판정선에서 음마다 다시 그리는 비용·멈칫 줄이기) */
+.step2 .kn,.step2 .kn :is(.hd,.acc,.ndot,.dig,.odot,.nacc){transition:none}
 /* STEP 2: 친 음의 머리·임시표·점·숫자 모두 맞힘/놓침 색 */
 .step2 .kn.is-hit .hd,.step2 .kn.is-hit .acc,.step2 .kn.is-hit .ndot,.step2 .kn.is-hit .dig,.step2 .kn.is-hit .odot,.step2 .kn.is-hit .nacc,
 .step2 .kn.is-good .hd,.step2 .kn.is-good .acc,.step2 .kn.is-good .ndot,.step2 .kn.is-good .dig,.step2 .kn.is-good .odot,.step2 .kn.is-good .nacc{fill:var(--hit)}
