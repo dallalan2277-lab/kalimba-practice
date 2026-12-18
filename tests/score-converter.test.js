@@ -4,7 +4,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const api = require("../js/score-converter.js");
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+// 이전 반음 악보의 기보 시험은 보존된 판으로 별도 실행한다. 앱에서는 읽지 않는다.
+const legacy = process.argv.includes("--legacy");
+const html = legacy ? require("node:child_process").execFileSync("git",
+  ["show", "bacb313b7018b713b67d514416d876c8efc6370d:index.html"],
+  {cwd:path.join(__dirname,".."), encoding:"utf8",maxBuffer:4*1024*1024}) : fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const songs = JSON.parse(html.match(/<script\b[^>]*\bid="songchart"[^>]*>([\s\S]*?)<\/script>/)[1]);
 assert.equal(api.VERSION, 1);
 assert.equal(api.TICKS_PER_BEAT, 48);
@@ -98,7 +102,7 @@ function invariants(c, allNotes) {
   let lastEnd = -Infinity;
   for (const [k, b] of m.measures.entries()) {
     assert.equal(b.index, k);
-    assert.equal(b.number, k + (m.measures[0].pickup ? 0 : 1));
+    assert.equal(b.number, k + (c.firstMeasure ?? (m.measures[0].pickup ? 0 : 1)));
     assert.equal(b.final, k === m.measures.length - 1);
     assert.equal(b.voices.length, m.voices);
     assert.equal(m.rawStarts[k], b.rawStart);
@@ -113,7 +117,7 @@ function invariants(c, allNotes) {
     if (!b.pickup) assert.ok(api.isDownbeatPulse(c, start));
     assert.deepEqual(b.timeSig, prev?.beats === b.beats ? null : { num: b.beats, den: 4 });
     const adjusted = m.diagnostics.warnings.includes("rawStart 순서 보정 (index=" + k + ")");
-    if (!adjusted) assert.equal(b.rawStart, b.pickup ? api.toRaw(c, start) : pulseBeat(c, start), "C-05c");
+    if (!adjusted) assert.equal(b.rawStart, b.pickup ? (sheet[0].scoreBeat != null ? 0 : api.toRaw(c, start)) : pulseBeat(c, start), "C-05c");
     else {
       const hits = bar => bar.voices.flatMap(v => v.events.flatMap(e =>
         [...e.graces, ...e.heads].filter(h => h.sheetIndex != null).map(h => h.rawBeat)));
@@ -224,7 +228,7 @@ function checkSong(c, m) {
   const [grid, start, total, withHits, rawEnd, empty = []] = cases[slug];
   if (slug === "greensleeves") assert.equal(c.barOffset, 1, "index.html의 greensleeves는 1박 못갖춘마디로 시작");
   assert.equal(m.grid, grid, slug);
-  assert.equal(m.swing, slug === "bamyanggang");
+  assert.equal(m.swing, legacy && slug === "bamyanggang");
   assert.equal(first.startTick, start);
   assert.equal(first.pickup, start < 0);
   if (first.pickup) {
@@ -242,7 +246,7 @@ function checkSong(c, m) {
   }
   near(last.rawEnd, rawEnd);
   if (["airplane", "london-bridge", "old-macdonald", "canon-in-d", "carousel", "greensleeves",
-    "bamyanggang", "dream-adult"].includes(slug)) assert.equal(last.voices[0].events.at(-1).kind, "rest");
+    ...(legacy ? ["bamyanggang"] : []), "dream-adult"].includes(slug)) assert.equal(last.voices[0].events.at(-1).kind, "rest");
   assert.equal(d.collisionsResolved, 0);
   assert.equal(d.lowConfidence, false, "C-12 " + slug);
   assert.ok(d.maxQuantErr <= 0.45 * grid);
@@ -276,8 +280,8 @@ function checkSong(c, m) {
   const eventsIn = number => bar(number).voices[0].events;
   const rests = allEvents(m).filter(e => e.kind === "rest");
   const pitches = allEvents(m).flatMap(e => [...e.graces, ...e.heads]).filter(h => h.sheetIndex != null);
-  assert.equal(pitches.filter(h => h.alter).length, ({ greensleeves: 10, carousel: 20, bamyanggang: 26 })[slug] || 0);
-  assert.equal(pitches.filter(h => h.accidental).length, ({ greensleeves: 8, carousel: 22, bamyanggang: 17 })[slug] || 0);
+  assert.equal(pitches.filter(h => h.alter).length, legacy && ({ greensleeves: 10, carousel: 20, bamyanggang: 26 })[slug] || 0);
+  assert.equal(pitches.filter(h => h.accidental).length, legacy && ({ greensleeves: 8, carousel: 22, bamyanggang: 17 })[slug] || 0);
   if (slug === "carousel" || slug === "always") {
     const [number, i] = slug === "carousel" ? [26, 92] : [75, 260];
     const b = bar(number), raw = c.notes[i].beat;
@@ -330,16 +334,33 @@ function checkSong(c, m) {
   }
   if (slug === "carousel") {
     assert.equal(d.maxQuantErr.toFixed(4), "0.1252");
-    assert.equal(c.notes.filter(n => n.alter).length, 20);
+    assert.equal(c.notes.filter(n => n.alter).length, legacy ? 20 : 0);
   }
   if (slug === "greensleeves") {
     assert.deepEqual([first.number, first.pickup, first.lengthTicks, first.rawEnd], [0, true, 48, 1]);
     assert.ok(m.measures.every(b => b.voices[0].events[0].heads.every(h => !h.tieFromPrev)));
     const altered = allEvents(m).flatMap(e => e.heads).filter(h => h.alter && h.sheetIndex !== null);
-    assert.deepEqual(altered.map(h => h.rawBeat), [5.5, 17.5, 21, 29.5, 40, 42, 65.5, 69, 88, 90]);
+    assert.deepEqual(altered.map(h => h.rawBeat), legacy ? [5.5, 17.5, 21, 29.5, 40, 42, 65.5, 69, 88, 90] : []);
     for (const h of altered) assert.equal(h.alter, h.number === 14 ? -1 : 1);
   }
-  if (slug === "bamyanggang") {
+  if (slug === "bamyanggang" && !legacy) {
+    assert.equal(c.notes.length,171);
+    assert.deepEqual(times,c.notes.map(n=>n.scoreBeat*48));
+    assert.deepEqual(eventsIn(2).map(e=>e.actualTicks),[48,48,36,12]);
+    assert.ok(eventsIn(2)[2].heads[0].tieFromPrev);
+    assert.deepEqual(c.notes.slice(-6).map(n=>n.number),[12,12,12,8,9,8]);
+    near(c.trackLead+c.barOffset*60/c.sourceBpm,2.25+1105/24000);
+    assert.deepEqual(eventsIn(37).map(e=>[e.kind,e.actualTicks]),[["note",24],["rest",24],["note",48],["note",48]]);
+    const lengths=Array(c.notes.length).fill(0);
+    let idx;
+    for (const e of allEvents(m)) {
+      if (!e.heads.length) continue;
+      idx=e.heads[0].sheetIndex ?? idx;
+      lengths[idx]+=e.actualTicks;
+    }
+    assert.deepEqual(lengths,c.notes.map(n=>n.length*48));
+  }
+  if (slug === "bamyanggang" && legacy) {
     assert.deepEqual(times.slice(0, 5), [-24, 0, 48, 120, 144]);
     assert.equal(c.notes.filter(n => n.alter).length, 26);
     assert.equal(c.notes.length, 383);
@@ -379,7 +400,7 @@ function checkSong(c, m) {
     assert.deepEqual(eventsIn(1).slice(0, 3).map(e => e.heads[0].number), [3, 10, 9]);
     assert.equal(eventAt(m, 172).actualTicks, 48);
   }
-  const restCounts = { ocean: [0, 11, 7, 0, 0], bamyanggang: [0, 58, 38, 0, 6], "dream-adult": [6, 8, 8, 2, 0] };
+  const restCounts = { ocean: [0, 11, 7, 0, 0], bamyanggang: legacy ? [0, 58, 38, 0, 6] : [1, 3, 10, 0, 3], "dream-adult": [6, 8, 8, 2, 0] };
   if (restCounts[slug]) {
     assert.deepEqual([12, 24, 48, 96, 144].map(t => rests.filter(e => e.actualTicks === t).length), restCounts[slug]);
   }
@@ -409,6 +430,10 @@ function checkSong(c, m) {
   }
 }
 
+if (!legacy) {
+  cases.bamyanggang = [0.25, -12, 65, 62, 192+0.35333333333333333, [96,117,120]];
+  for (const song of songs) assert.deepEqual(require("../js/standard-kalimba.js").validate(song), [], song.title);
+}
 freeze(songs);
 let stages = 0;
 const clockTicks = {};

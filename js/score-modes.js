@@ -389,6 +389,7 @@
 
   const api = {
     get step() { return disabled ? 1 : step; },
+    get measures() { return model?.measures || []; },
     init, applyRoute, commitRoute, loadSong, draw, restart, noteStruck, resize,
     wantExpanded: () => !disabled && !home && step !== 1,
     cueLights: () => disabled || step !== 3,

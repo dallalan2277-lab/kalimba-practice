@@ -159,7 +159,7 @@
       (track[i + 2]?.tick === next.tick + B && (lenQ === 36 || fullBeat(next)));
   }
 
-  function setDurations(track, tracks, clean) {
+  function setDurations(track, tracks, clean, written) {
     track.forEach((e, i) => {
       const next = track[i + 1];
       const ioi = next ? next.tick - e.tick : Infinity;
@@ -168,7 +168,7 @@
       if (!clean && e.tick % B === 0 && lenQ >= 3 * B - 12 && lenQ % B === 36 &&
           ioi - lenQ >= B + 12) lenQ += 12;
       // 영상 도트 사이의 시각적 간격(연속 8분음표 등)은 실제 쉼이 아니다.
-      const fillGap = clean ? inQuarterRun(track, i, lenQ, ioi) : ioi - lenQ < B && lenQ >= ioi / 2;
+      const fillGap = !written && (clean ? inQuarterRun(track, i, lenQ, ioi) : ioi - lenQ < B && lenQ >= ioi / 2);
       e.duration = e.tupletId != null ? 16 : fillGap ? ioi : Math.min(ioi, lenQ);
       e.notes.sort((a, b) => a.number - b.number);
       if (e.notes.length < 2 || e.tupletId != null) return;
@@ -210,7 +210,7 @@
     let left = Math.floor(first / B);
     while (!isDownbeatPulse(chart, left)) left--;
     const measures = [];
-    let number = left * B < first ? 0 : 1, prevBeats;
+    let number = chart.firstMeasure ?? (left * B < first ? 0 : 1), prevBeats;
     while (left * B < end) {
       let right = left + 1;
       while (!isDownbeatPulse(chart, right)) right++;
@@ -248,6 +248,8 @@
 
   // 표기할 첫 조각의 길이. 못갖춘마디의 o는 정격 마디 시작 기준이다.
   function split(o, d, beats, rest) {
+    // 한 박과 점8분음표를 붙인 1¾박은 마지막 박의 경계를 보인다.
+    if (!rest && o % B === 0 && d === 84) return B;
     if (!rest && types[d] && fits(o, d, beats, false)) return d;
     const limit = o % B ? Math.min(d, B - o % B) : d;
     const size = values.find(v => v <= limit && fits(o, v, beats, rest));
@@ -460,7 +462,9 @@
     const key = [chart.slug, chart.partCode || "", sheet.length].join("|");
     const indices = new Map(sheet.map((n, i) => [n, i]));
     const notes = src.map(n => {
-      const m = toMusical(chart, n.beat), mLen = toMusical(chart, n.beat + n.length) - m;
+      // 인쇄된 악보의 박과 손으로 튕긴 실제 시각을 분리해 엇박과 쉼을 지킨다.
+      const m = n.scoreBeat ?? toMusical(chart, n.beat);
+      const mLen = n.scoreBeat == null ? toMusical(chart, n.beat + n.length) - m : n.length;
       if (!Number.isFinite(m) || !Number.isFinite(mLen) || !Number.isInteger(n.number)) {
         throw new Error("음의 위치, 길이 또는 번호가 잘못되었습니다.");
       }
@@ -471,14 +475,15 @@
       throw new Error("sheet의 음을 원곡에서 한 번씩 찾을 수 없습니다.");
     }
     // 새 곡이 같은 키를 쓰거나 원본이 수정되어도 예전 결과를 돌려주지 않는다.
-    const signature = JSON.stringify([chart.meter, chart.barOffset, chart.meterRestartBeat, chart.introPulses, notes]);
+    const written = src.every(n => n.scoreBeat != null);
+    const signature = JSON.stringify([written, chart.firstMeasure, chart.meter, chart.barOffset, chart.meterRestartBeat, chart.introPulses, notes]);
     const saved = cache.get(key);
     if (saved && saved.signature === signature) return saved.model;
 
     notes.sort((a, b) => a.raw - b.raw);
     const clean = notes.filter(n => Math.abs(n.length - Math.round(n.length * 4) / 4) <= 0.02).length >= 0.9 * notes.length;
     const groups = groupNotes(notes);
-    let result = quantize(groups, 0.5, hasSwing(notes));
+    let result = written ? quantize(groups, 0.25, false) : quantize(groups, 0.5, hasSwing(notes));
     if (result.diagnostics.lowConfidence) result = quantize(groups, 0.25, false);
     const { grid, swing, diagnostics } = result;
     const voices = sheet.some(n => n.main === false) ? 2 : 1;
@@ -489,9 +494,11 @@
       }
       return track.filter(e => e.notes.length);
     });
-    for (const track of tracks) setDurations(track, tracks, clean);
+    for (const track of tracks) setDurations(track, tracks, clean, written);
     if (!clean && voices === 1) alignCadence(chart, tracks[0]);
     const measures = makeMeasures(chart, tracks);
+    if (sheet[0].scoreBeat != null && measures[0].pickup)
+      measures[0].rawStart = Math.min(measures[0].rawStart, sheet[0].beat);
     tracks.forEach((track, v) => writeTrack(measures, track, v + 1));
     setRawPositions(measures, diagnostics.warnings);
     const { noteIndex, stats } = indexScore(measures, sheet.length, diagnostics);
