@@ -241,7 +241,7 @@ function checkSong(c, m) {
   assert.deepEqual(silent.map(b => b.startTick / 48), empty);
   for (const b of silent) {
     assert.equal(b.rawStart, pulseBeat(c, b.startTick / 48));
-    if (slug === "bamyanggang") assert.ok(b.voices[0].events[0].measureRest);
+    if (slug === "bamyanggang" || slug === "hitorigotsu") assert.ok(b.voices[0].events[0].measureRest);
     else assert.ok(b.voices[0].events[0].heads.every(h => h.tieFromPrev));
   }
   near(last.rawEnd, rawEnd);
@@ -343,6 +343,18 @@ function checkSong(c, m) {
     assert.deepEqual(altered.map(h => h.rawBeat), legacy ? [5.5, 17.5, 21, 29.5, 40, 42, 65.5, 69, 88, 90] : []);
     for (const h of altered) assert.equal(h.alter, h.number === 14 ? -1 : 1);
   }
+  if (slug === "hitorigotsu") {
+    assert.equal(c.notes.length, 139);
+    assert.deepEqual(times, c.notes.map(n => n.scoreBeat * 48));
+    assert.deepEqual(eventsIn(9).map(e => e.heads[0]?.number ?? 0), [8, 8, 8, 10, 0]);
+    assert.deepEqual(eventsIn(12).slice(-2).map(e => e.actualTicks), [12, 12]);
+    assert.deepEqual(eventsIn(25).slice(1).map(e => [e.heads[0].digit, e.heads[0].octave]),
+      [[1, 2], [1, 2], [2, 2], [3, 2]]);
+    assert.equal(eventsIn(33)[0].measureRest, true);
+    assert.equal(eventsIn(36)[0].actualTicks, 192);
+    near(c.trackLead + c.barOffset * 60 / c.sourceBpm, 4 * 60 / 97);
+    for (const n of c.notes) assert.ok(Math.abs(n.beat - n.scoreBeat - c.barOffset) * 60 / c.sourceBpm < .05);
+  }
   if (slug === "bamyanggang" && !legacy) {
     assert.equal(c.notes.length,171);
     assert.deepEqual(times,c.notes.map(n=>n.scoreBeat*48));
@@ -351,6 +363,8 @@ function checkSong(c, m) {
     assert.deepEqual(c.notes.slice(-6).map(n=>n.number),[12,12,12,8,9,8]);
     near(c.trackLead+c.barOffset*60/c.sourceBpm,2.25+1105/24000);
     assert.deepEqual(eventsIn(37).map(e=>[e.kind,e.actualTicks]),[["note",24],["rest",24],["note",48],["note",48]]);
+  }
+  if (!legacy && ["bamyanggang", "hitorigotsu"].includes(slug)) {
     const lengths=Array(c.notes.length).fill(0);
     let idx;
     for (const e of allEvents(m)) {
@@ -431,6 +445,7 @@ function checkSong(c, m) {
 }
 
 if (!legacy) {
+  cases.hitorigotsu = [0.25, -48, 36, 35, 141, [124]];
   cases.bamyanggang = [0.25, -12, 65, 62, 192+0.35333333333333333, [96,117,120]];
   for (const song of songs) assert.deepEqual(require("../js/standard-kalimba.js").validate(song), [], song.title);
 }
