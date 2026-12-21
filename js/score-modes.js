@@ -23,10 +23,12 @@
   let home = true, free = false, blocked = false;
   let chart = null, model = null, songKey = "";
   let renderer = null;
+  let perfMode = "normal";
   let options = { numbers: true, measureGuide: false };
   const pageState = new Map(); // 곡|단계 → { follow, readMeasure } (STEP 3 쪽 복원)
   let lastStatus = null, lastSize = "", resizeTask = 0;
   let stage = null, barGroup = null, switchGroup = null;
+  let layoutSwitch = null, lastSwitchSig = null;
 
   function readStore(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
   function writeStore(k, v) { try { root.localStorage.setItem(k, v); } catch (e) { /* 사생활 보호 모드: 메모리 값만 씀 */ } }
@@ -36,6 +38,7 @@
     if (started) return;
     started = true;
     E = engine || {};
+    setPerfMode(typeof E.getPerfMode === "function" ? E.getPerfMode() : "normal");
     const ok = root.KalimbaScoreConverter && root.KalimbaScoreConverter.build &&
       root.KalimbaStaffGlyphs && root.KalimbaStaffGlyphs.engrave &&
       root.KalimbaScrollStaff && root.KalimbaScrollStaff.mount &&
@@ -58,8 +61,14 @@
     step = pref;
     buildDom(runway);
     doc.addEventListener("keydown", onKey);
-    if (typeof root.ResizeObserver === "function") new root.ResizeObserver(schedule).observe(stage);
-    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => placeSwitch(), () => {});   // 글꼴이 늦게 와 폭이 바뀌는 경우
+    if (typeof root.ResizeObserver === "function") {
+      const observer = new root.ResizeObserver(schedule);
+      observer.observe(stage);
+      // STEP 1에서는 scoreStage가 숨겨져 있어 바깥 무대의 크기도 관찰한다.
+      const outer = doc.querySelector(".stage");
+      if (outer) observer.observe(outer);
+    }
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => placeSwitch(true), () => {});   // 글꼴이 늦게 와 폭이 바뀌는 경우
     sync();
   }
 
@@ -79,7 +88,7 @@
       browse.parentNode.insertBefore(bar, browse);
     }
     // 연주 화면: '.layoutSwitch' 뒤에 STEP 전환(두 묶음을 한 줄로 감쌈)
-    const layoutSwitch = doc.querySelector("section.song .layoutSwitch");
+    layoutSwitch = doc.querySelector("section.song .layoutSwitch");
     if (layoutSwitch) {
       const row = doc.createElement("div");
       row.className = "switchRow";
@@ -139,6 +148,7 @@
   }
 
   function applyClasses() {
+    lastSwitchSig = null;  // 경로·STEP 변경 뒤 엔진이 배치를 마치면 다시 잰다.
     const cl = doc.body.classList;
     cl.remove("step1", "step2", "step3");
     cl.add("step" + step);
@@ -199,13 +209,18 @@
   /* ── 렌더러 수명 ── */
   const colorOf = (n, alter) => (E.color ? E.color(n, alter) : "#89f4dc");
 
+  function setPerfMode(mode) {
+    perfMode = mode === "lite" ? "lite" : "normal";
+    if (renderer && typeof renderer.setPerfMode === "function") renderer.setPerfMode(perfMode);
+  }
+
   function mountRenderer() {
     if (renderer || step === 1 || !model || !stage || home) return;
     const deps = { glyphs: root.KalimbaStaffGlyphs, converter: root.KalimbaScoreConverter };
     try {
       if (step === 2) {
         renderer = root.KalimbaScrollStaff.mount(stage, deps);
-        renderer.setScore(model, { chart, colorOf });
+        renderer.setScore(model, { chart, colorOf, perfMode });
       } else {
         const r = renderer = root.KalimbaFixedStaff.mount(stage, deps);
         const key = songKey;
@@ -217,7 +232,7 @@
           writeStore(OPT_KEY, JSON.stringify(options));
         };
         r.setScore(model, {
-          chart, colorOf,
+          chart, colorOf, perfMode,
           options: { numbers: options.numbers, measureGuide: options.measureGuide },
           initialState: pageState.get(key) || { follow: true, readMeasure: null }
         });
@@ -298,6 +313,7 @@
     lastStatus = null;
     songKey = (c && c.slug || "") + "|" + (c && c.partCode || "");
     pageState.set(songKey, { follow: true, readMeasure: null });
+    placeSwitch(true);
     if (!c || c.slug === "free" || !sheet || !sheet.length) { sync(); return; }
     try {
       model = root.KalimbaScoreConverter.build(c, sheet, { allNotes });
@@ -310,7 +326,7 @@
     if (step !== 1) mountRenderer();
   }
 
-  function draw(b, outcomes, st, guide, secPerBeat, ts) {
+  function draw(b, outcomes, st, guide, secPerBeat, ts, outcomesVersion) {
     if (disabled) return;
     if (st !== lastStatus) {
       // 처음부터(R)·다시 연주 → 준비: 쪽 상태를 처음으로. 일시정지 뒤 다시 시작 → 따라가기로
@@ -318,7 +334,7 @@
       else if (st === "playing" && lastStatus === "paused") pageState.set(songKey, { follow: true, readMeasure: null });
       lastStatus = st;
     }
-    if (renderer) renderer.render(b, outcomes, { status: st, guide: !!guide, secPerBeat, ts });
+    if (renderer) renderer.render(b, outcomes, { status: st, guide: !!guide, secPerBeat, ts, outcomesVersion });
   }
 
   // 엔진의 reset()(R·다시 연주·곡 반복) 끝에서 부른다. 준비 → 준비처럼 상태가 그대로여도
@@ -341,13 +357,21 @@
   // 그래야 제목 줄 높이와 낙하 칸이 고치기 전과 같다(R-01·R-02). 같은 작업 안에서 재고 바로 정하므로 깜박임이 없다.
   // 옆에 들어가도 줄 흐름에 넣으면 제목 칸 폭이 넓어져 제목이 가운데로 옮겨 가는 배치가 있어, STEP 1에서는 늘 띄운다:
   // 들어가면 건반 배치 오른쪽(beside), 안 들어가거나 기록 칸과 겹치면 아래(.float만).
-  function placeSwitch() {
+  function placeSwitch(force = false) {
     const row = switchGroup && switchGroup.parentNode;
     if (!row || !row.classList || !row.classList.contains("switchRow")) return;
+    const ls = layoutSwitch, cl = doc.body.classList;
+    const active = !disabled && !home && !free && step === 1;
+    const flags = +cl.contains("expanded") | cl.contains("clock") << 1 | cl.contains("allKeys") << 2 |
+      cl.contains("pinned") << 3 | cl.contains("real") << 4;
+    const width = active ? ls.offsetWidth : 0;
+    const prev = lastSwitchSig;
+    if (!force && prev && prev.w === root.innerWidth && prev.h === root.innerHeight &&
+        prev.step === step && prev.home === home && prev.free === free && prev.blocked === blocked &&
+        prev.songKey === songKey && prev.flags === flags && prev.width === width) return;
+    lastSwitchSig = { w: root.innerWidth, h: root.innerHeight, step, home, free, blocked, songKey, flags, width };
     row.classList.remove("float", "beside");
-    if (disabled || home || free || step !== 1 || !switchGroup.offsetParent) return;
-    const ls = row.querySelector(".layoutSwitch:not(#stepSwitch)");
-    if (!ls || !ls.offsetParent) return;
+    if (!active || !switchGroup.offsetParent || !ls.offsetParent) return;
     const a = ls.getBoundingClientRect(), b = switchGroup.getBoundingClientRect();
     const wrapped = b.top >= a.bottom - 1;
     row.classList.add("float");
@@ -359,9 +383,9 @@
     if (hit || s.right > root.innerWidth) row.classList.remove("beside");
   }
 
-  function resize() {
+  function resize(force = false) {
     if (disabled) return;
-    placeSwitch();
+    placeSwitch(force);
     if (!renderer) return;
     const k = sizeKey();
     if (k === lastSize) return;          // 같은 크기면 STEP 2 띠를 다시 조판하지 않는다
@@ -371,7 +395,7 @@
 
   function schedule() {
     if (resizeTask) return;
-    resizeTask = root.requestAnimationFrame(() => { resizeTask = 0; resize(); });
+    resizeTask = root.requestAnimationFrame(() => { resizeTask = 0; resize(true); });
   }
 
   function onKey(e) {
@@ -390,7 +414,7 @@
   const api = {
     get step() { return disabled ? 1 : step; },
     get measures() { return model?.measures || []; },
-    init, applyRoute, commitRoute, loadSong, draw, restart, noteStruck, resize,
+    init, applyRoute, commitRoute, loadSong, draw, restart, noteStruck, resize, setPerfMode,
     wantExpanded: () => !disabled && !home && step !== 1,
     cueLights: () => disabled || step !== 3,
     // 낙하 칸(과녁·레인) 효과는 STEP 1에서만. STEP 2·3에서는 그 층이 숨어 있어 강제 레이아웃 비용만 든다
@@ -405,7 +429,7 @@
     value: {
       renderer: () => renderer,
       model: () => model,
-      state: () => ({ disabled, pref, step, home, free, blocked, songKey,
+      state: () => ({ disabled, pref, step, home, free, blocked, songKey, perfMode,
         options: { numbers: options.numbers, measureGuide: options.measureGuide },
         pageState: Array.from(pageState, ([k, v]) => [k, { follow: v.follow, readMeasure: v.readMeasure }]) })
     }

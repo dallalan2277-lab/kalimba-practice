@@ -1,7 +1,9 @@
 ﻿(function (root) {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
-  const CHUNK_BARS = 4; // 4마디 단위 타일: 1.5~2x 배율에서도 단일 4096px GPU 텍스처 안에 들어간다
+  const CHUNK_BARS = 4;
+  const NORMAL = { dpr: 2, width: 2048, budget: 14 * 1024 * 1024, ahead: 2, parallel: 2 };
+  const LITE = { dpr: 1.5, width: 1536, budget: 7 * 1024 * 1024, ahead: 1, parallel: 1 };
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
   const pathCache = new Map();
   const hasPath2D = typeof root.Path2D === "function";
@@ -11,14 +13,6 @@
     let p = pathCache.get(d);
     if (!p) { p = new root.Path2D(d); pathCache.set(d, p); }
     return p;
-  }
-
-  function parseTransform(t) {
-    if (!t) return null;
-    const tr = /translate\(\s*([-\d.]+)[,\s]+([-\d.]+)\s*\)/.exec(t);
-    const sc = /scale\(\s*([-\d.]+)(?:[,\s]+([-\d.]+))?\s*\)/.exec(t);
-    if (!tr || !sc) return null;
-    return { x: +tr[1], y: +tr[2], sx: +sc[1], sy: sc[2] != null ? +sc[2] : +sc[1] };
   }
 
   function svgStyleText() {
@@ -38,9 +32,7 @@
     const numberStyle = G.numberStyle;
     const { el } = G;
     const reduced = root.matchMedia("(prefers-reduced-motion: reduce)");
-    // 단일 뷰포트 <canvas> + 4마디 비동기 사전 래스터화 타일(ImageBitmap):
-    // 70,000px짜리 대형 벡터 SVG를 실시간 타일 래스터화할 때 생기는 GPU 멈춤(30~42ms)과
-    // 매 프레임 레이어 재계산을 없애 60Hz/120Hz에서 일정한 속도로 흐르게 한다.
+    // 한 화면 크기의 캔버스에서 보이는 마디만 비트맵으로 복사한다.
     const strip = document.createElement("div");
     strip.className = "strip";
     strip.style.cssText = "position:absolute;left:0;right:0;pointer-events:none;overflow:hidden;contain:layout style paint";
@@ -49,8 +41,11 @@
     let model, colorOf, last, canvas, ctx, dpr = 1, W = 0, SH = 0, viewH = 0;
     let sp, yTop, P, judgeX, ppb, lookahead, firstBeat = 0, lastShift = 0;
     let diamonds = true, diamondH = 0, judgeA = 0, judgeZ = 0, diamondR = 0;
-    let slices = [], chunks = [], notes = [], meterKeys = [], meterBitmaps = new Map();
-    let rings = [], gen = 0, serializer = new root.XMLSerializer();
+    let chunks = [], notes = [], meterKeys = [];
+    const meters = new Map(), resident = new Set(), serializer = new root.XMLSerializer();
+    let rings = [], gen = 0, mode = NORMAL, pendingResize = false;
+    let first = 0, limit = 0, queue = [], inFlight = 0, bytes = 0, repaint = 0;
+    let painted = null, meter = null;
 
     // 화면용 박(visualBeat): rAF VSync 시각(state.ts)으로 등속 전진시키되,
     // ±12ms 불감대 안에서는 보정하지 않아 반주 시계 계단 노이즈에 따른 속도 떨림을 없애고
@@ -89,54 +84,123 @@
     }
 
     function clearBitmaps() {
-      for (const c of chunks) { disposeBitmap(c.bm); c.bm = null; c.state = 0; }
-      for (const bm of meterBitmaps.values()) disposeBitmap(bm);
-      meterBitmaps.clear();
+      if (repaint) root.cancelAnimationFrame(repaint);
+      repaint = 0;
+      for (const c of resident) disposeBitmap(c.bm);
+      resident.clear();
+      meters.clear();
+      bytes = first = limit = 0;
+      queue.length = 0;
+      painted = meter = null;
     }
 
-    function rasterizeSvg(svgEl, wCss, hCss, myGen, onReady) {
-      const pw = Math.max(1, Math.round(wCss * dpr));
-      const ph = Math.max(1, Math.round(hCss * dpr));
-      svgEl.setAttribute("xmlns", NS);
-      svgEl.setAttribute("width", pw);
-      svgEl.setAttribute("height", ph);
-      const str = serializer.serializeToString(svgEl);
-      const url = root.URL.createObjectURL(new root.Blob([str], { type: "image/svg+xml;charset=utf-8" }));
-      const img = new root.Image();
-      const finish = bm => {
-        root.URL.revokeObjectURL(url);
-        if (myGen !== gen) { disposeBitmap(bm); return; }
-        onReady(bm);
-        // 준비·일시정지 상태에서는 다음 rAF가 없으므로 타일이 완성되는 즉시 화면에 그려 넣는다.
-        if (last && last.state.status !== "playing") paintFrame(last.b, last.outcomes, last.state);
-      };
-      img.onload = () => {
-        if (myGen !== gen) { root.URL.revokeObjectURL(url); return; }
-        if (typeof root.createImageBitmap === "function") {
-          root.createImageBitmap(img).then(finish, () => finish(img));
-        } else {
-          finish(img);
+    function trimCache() {
+      // 현재 화면과 바로 다음 타일은 남기고, 멀리 있는 것부터 회수한다.
+      while (bytes > mode.budget) {
+        let victim = null, far = -1;
+        for (const c of resident) {
+          if (c === meter || (c.index >= first && c.index <= limit)) continue;
+          const distance = c.key ? Infinity : Math.abs(c.x0 + c.w / 2 + lastShift - judgeX);
+          if (distance > far) { victim = c; far = distance; }
         }
-      };
-      img.onerror = () => { root.URL.revokeObjectURL(url); };
-      img.src = url;
+        if (!victim) break;
+        resident.delete(victim);
+        bytes -= victim.residentBytes;
+        disposeBitmap(victim.bm);
+        victim.bm = null;
+        victim.state = 0;
+      }
     }
 
-    function requestChunk(c) {
-      if (c.state !== 0 || !c.svgStrReady) return;
-      c.state = 1; // 로딩 중
-      const myGen = gen;
-      const svgEl = buildChunkSvg(c);
-      rasterizeSvg(svgEl, c.w, SH, myGen, bm => {
-        c.bm = bm;
-        c.state = 2; // 준비 완료
+    function schedulePaint() {
+      if (!last || last.state.status === "playing" || repaint) return;
+      repaint = root.requestAnimationFrame(() => {
+        repaint = 0;
+        if (last && last.state.status !== "playing") paintFrame(last.b, last.outcomes, last.state);
       });
     }
 
+    function requestChunk(c) {
+      const myGen = gen, requestBytes = c.bytes;
+      c.state = 1;
+      inFlight++;
+      // 한 마디를 나눈 조각, 재시도, 되감기는 같은 직렬화 결과를 공유한다.
+      const group = c.group;
+      if (!group.body) {
+        const g = c.key ? buildMeter(group) : buildChunkSvg(group);
+        group.body = new root.Blob([serializer.serializeToString(g)]);
+      }
+      const start = '<svg xmlns="' + NS + '" width="' + c.pw + '" height="' + c.ph +
+        '" viewBox="' + c.x0 + ' 0 ' + c.w + ' ' + SH + '" preserveAspectRatio="none" fill="#1d2233"><style>';
+      const blob = new root.Blob([start, svgStyleText(), "</style>", group.body, "</svg>"],
+        { type: "image/svg+xml;charset=utf-8" });
+      const url = root.URL.createObjectURL(blob);
+      const img = new root.Image();
+      const finish = bm => {
+        root.URL.revokeObjectURL(url);
+        inFlight--;
+        if (myGen !== gen) {
+          disposeBitmap(bm);
+        } else if (!bm) {
+          c.state = 0;
+          if (++c.errors <= 2 && (c === meter || (c.index >= first && c.index < limit + mode.ahead))) {
+            queue.push(c);
+          }
+        } else {
+          c.bm = bm;
+          c.state = 2;
+          c.errors = 0;
+          resident.add(c);
+          c.residentBytes = requestBytes;
+          bytes += requestBytes;
+          trimCache();
+          if (c === meter || (c.index >= first && c.index < limit)) {
+            painted = null;
+            schedulePaint();
+          }
+        }
+        pump();
+      };
+      img.onload = () => {
+        if (myGen !== gen) return finish(null);
+        if (typeof root.createImageBitmap !== "function") return finish(img);
+        try { root.createImageBitmap(img).then(finish, () => finish(img)); }
+        catch (e) { finish(img); }
+      };
+      img.onerror = () => finish(null);
+      img.src = url;
+    }
+
+    function pump() {
+      while (queue.length && inFlight < mode.parallel) {
+        const c = queue.shift();
+        if (!c.state && c.errors <= 2) requestChunk(c);
+      }
+    }
+
+    function updateQueue() {
+      queue.length = 0;
+      let required = 0, nearest = -1;
+      for (const m of meters.values()) required += m.bytes;
+      for (let i = first; i < limit; i++) {
+        if (!chunks[i].state && (nearest < 0 || chunks[i].x0 + lastShift <= judgeX)) nearest = i;
+      }
+      if (nearest >= 0) queue.push(chunks[nearest]);
+      if (meter && !meter.state) queue.push(meter);
+      for (let i = first; i < Math.min(chunks.length, limit + mode.ahead); i++) {
+        const c = chunks[i];
+        required += c.bytes;
+        if (i > limit && required > mode.budget) break;
+        if (i !== nearest && !c.state) queue.push(c);
+      }
+      // 박자 변경 시 왼쪽 고정 박자표가 한 프레임 비지 않도록 미리 준비한다.
+      for (const m of meters.values()) if (m !== meter && !m.state) queue.push(m);
+      trimCache();
+      pump();
+    }
+
     function buildChunkSvg(c) {
-      const svg = el("svg", { viewBox: c.x0 + " 0 " + c.w + " " + SH, preserveAspectRatio: "none", fill: "#1d2233" });
-      el("style", {}, svg).textContent = svgStyleText();
-      const g = el("g", { class: "chunk" }, svg);
+      const g = el("g", { class: "chunk" });
       for (const { M, x0, pad, squeezed, ts, pickup } of c.line) {
         if (!pickup) {
           const bar = G.barline(g, { x: x0, y: yTop, sp, kind: "single" });
@@ -155,24 +219,76 @@
       if (c.isLast) G.barline(g, { x: c.line[c.line.length - 1].x1, y: yTop, sp, kind: "final" });
       G.engrave(g, c.line, {
         sp, yTop, numbers: true, numberStyle, numberLaneY: c.lane * sp, colorOf,
-        headX: c.headX, splitTies: { open: false, close: false }, nextSlices: c.nextSlices
+        headX: c.headX, splitTies: { open: false, close: false }, nextSlices: c.nextSlices,
+        metaOut(i, geo) {
+          const path = cachedPath(geo.hd.d);
+          if (path) geo.hd.path = path;
+          else geo.hd = null;
+          geo.beat = notes[i].beat;
+          notes[i] = geo;
+        }
       });
-      return svg;
+      return g;
     }
 
-    function buildMeterBitmap(key, num, den, myGen) {
-      const svg = el("svg", { viewBox: "0 0 " + P + " " + SH, preserveAspectRatio: "none", fill: "#1d2233" });
-      el("style", {}, svg).textContent = svgStyleText();
-      const g = el("g", { class: "fixedStaff" }, svg);
+    function buildMeter({ num, den }) {
+      const g = el("g", { class: "fixedStaff" });
       G.clef(g, { x: 0.8 * sp, y: yTop, sp });
       if (model.swing) G.measureText(g, { x: P / 2, y: yTop - 2 * sp, text: "스윙", anchor: "middle", cls: "swing", sp });
       G.timeSig(g, { x: 4 * sp, y: yTop, sp, num, den });
-      rasterizeSvg(svg, P, SH, myGen, bm => { meterBitmaps.set(key, bm); });
+      return g;
+    }
+
+    function tile(group, x0, w, index) {
+      const pw = Math.ceil(w * dpr), ph = Math.ceil(SH * dpr);
+      return { group, x0, w, index, pw, ph, bytes: pw * ph * 4, state: 0, errors: 0, bm: null };
+    }
+
+    // 매우 넓은 화면에서 가시 타일과 선행 1장의 합만으로 예산을 넘을 때에만
+    // 타일의 내부 해상도를 낮춘다. 캔버스의 배율과 오선·음표의 좌표는 그대로다.
+    function fitTileBudget() {
+      const available = mode.budget - meters.size * Math.ceil(P * dpr) * Math.ceil(SH * dpr) * 4;
+      let peak = 0, total = 0, j = 0;
+      for (const c of chunks) {
+        const edge = c.x0 + c.w + W - P + 4;
+        while (j < chunks.length && chunks[j].x0 <= edge) total += chunks[j++].bytes;
+        peak = Math.max(peak, total + (chunks[j]?.bytes || 0));
+        total -= c.bytes;
+      }
+      if (peak <= available) return;
+      const factor = Math.sqrt(available / peak);
+      for (const c of chunks) {
+        c.pw = Math.max(1, Math.floor(c.pw * factor));
+        c.ph = Math.max(1, Math.floor(c.ph * factor));
+        c.bytes = c.pw * c.ph * 4;
+      }
+    }
+
+    function setPerfMode(value) {
+      const next = value === "lite" ? LITE : NORMAL;
+      if (next === mode) return;
+      mode = next;
+      if (mode === LITE) rings.length = 0;
+      if (!model) return;
+      pendingResize = true;
+      if (last?.state.status !== "playing") return resize();
+      // 재생 중에는 보이는 비트맵을 교체하지 않고 새 요청부터 예산을 줄인다.
+      if (mode === LITE) {
+        const ratio = Math.min(dpr, mode.dpr);
+        for (const c of chunks) {
+          c.pw = Math.min(c.pw, mode.width, Math.ceil(c.w * ratio));
+          c.ph = Math.min(c.ph, Math.ceil(SH * ratio));
+          c.bytes = c.pw * c.ph * 4;
+        }
+        fitTileBudget();
+      }
+      updateQueue();
     }
 
     function setScore(score, options = {}) {
       model = score;
       colorOf = options.colorOf;
+      mode = options.perfMode === "lite" ? LITE : NORMAL;
       last = vis = null;
       rings = [];
       resize();
@@ -181,10 +297,11 @@
     function resize() {
       const cw = container.clientWidth, ch = container.clientHeight;
       if (!model || !cw || !ch) return;
+      pendingResize = false;
       gen++;
       clearBitmaps();
       W = cw;
-      dpr = Math.min(2.5, Math.max(1, root.devicePixelRatio || 1));
+      dpr = Math.min(mode.dpr, Math.max(1, root.devicePixelRatio || 1));
       const ms = model.measures, ext = G.measureExtents(ms);
       const fit = withDiamonds => {
         const geo = s => {
@@ -243,11 +360,11 @@
       lookahead = (W - judgeX) / ppb;
 
       // 마디별 배치 계산
-      const half = G.metrics(sp).head.w / 2;
+      const metrics = G.metrics(sp), half = metrics.head.w / 2;
       const headX = (h, e) => (h.rawBeat != null ? h.rawBeat : e.slotRaw) * ppb;
       const xOfTick = (_, e) => e.slotRaw * ppb;
       let prior = -Infinity, sigKey = model.meter + "/4";
-      slices = ms.map((M, idx) => {
+      const slices = ms.map((M, idx) => {
         let ts = null;
         if (M.timeSig) {
           const key = M.timeSig.num + "/" + (M.timeSig.den || 4);
@@ -255,12 +372,13 @@
           sigKey = key;
         }
         const tsW = ts ? G.timeSigWidth(ts.num, ts.den, sp) : 0;
-        let first = Infinity, end = -Infinity, accidental = false;
+        let first = Infinity, end = -Infinity, accidental = false, tieToNext = false;
         for (const v of M.voices) if (!v.hidden) {
           for (const e of v.events) for (const h of e.heads || []) {
             const x = headX(h, e);
             first = Math.min(first, x);
             if (e.offsetTick === 0 && h.accidental) accidental = true;
+            if (h.tieToNext) tieToNext = true;
             end = Math.max(end, x);
           }
         }
@@ -270,78 +388,76 @@
         let x0 = squeezed ? (prior + first) / 2 : x;
         if (squeezed && ts) x0 = Math.min(x0, Math.max(prior + half + 0.35 * sp, first - pad));
         prior = end;
-        return { M, x0, x1: M.rawEnd * ppb, xOfTick, pad, squeezed, ts, tsW, first, end, pickup: idx === 0 && M.number === 0 };
+        return { M, x0, x1: M.rawEnd * ppb, xOfTick, pad, squeezed, ts, tsW, first, end, tieToNext,
+          pickup: idx === 0 && M.number === 0, indices: [], left: x0 - 3 * sp, right: M.rawEnd * ppb + 3.5 * sp };
       });
 
-      // 4마디 청크 + 음표 기하 정보 추출(오버레이용: 링·맞힘/놓침 색·X표시)
-      chunks = [];
-      notes = new Array(model.noteIndex.length);
-      for (let i = 0; i < slices.length; i += CHUNK_BARS) {
-        const line = slices.slice(i, i + CHUNK_BARS);
-        const nextSlices = slices.slice(i + CHUNK_BARS, i + CHUNK_BARS + 1);
-        const isLast = i + CHUNK_BARS >= slices.length;
-        // 임시 오프스크린 SVG에서 음표 좌표/글리프만 1회 추출한다(DOM에 붙이지 않음 → 리플로우 0)
-        const probe = el("g", {});
-        const { byIndex } = G.engrave(probe, line, {
-          sp, yTop, numbers: true, numberStyle, numberLaneY: lane * sp, colorOf,
-          headX, splitTies: { open: false, close: false }, nextSlices
-        });
-        let minX = line[0].x0 - 3 * sp;
-        let maxX = (nextSlices[0] ? Math.max(line[line.length - 1].x1, nextSlices[0].x0, Number.isFinite(nextSlices[0].first) ? nextSlices[0].first : -Infinity) : line[line.length - 1].x1) + 3.5 * sp;
-        byIndex.forEach((node, index) => {
-          const ringEl = node.querySelector(".ring");
-          const xmEl = node.querySelector(".xm");
-          const hdEl = node.querySelector(".hd");
-          const digEl = node.querySelector(".dig");
-          const cx = ringEl ? +ringEl.getAttribute("cx") : model.noteIndex[index].rawBeat * ppb;
-          const cy = ringEl ? +ringEl.getAttribute("cy") : G.yOfStep(+node.dataset.step, yTop, sp);
-          const rx = ringEl ? +ringEl.getAttribute("rx") : half * 1.56;
-          const ry = ringEl ? +ringEl.getAttribute("ry") : sp * 0.78;
-          const rw = ringEl ? +ringEl.getAttribute("stroke-width") : Math.max(1.6, sp * 0.16);
-          const xm = xmEl ? {
-            x1: +xmEl.getAttribute("x1"), x2: +xmEl.getAttribute("x2"),
-            y: +xmEl.getAttribute("y1"), w: +xmEl.getAttribute("stroke-width")
-          } : null;
-          const hdTr = hdEl ? parseTransform(hdEl.getAttribute("transform")) : null;
-          const hdPath = hdEl ? cachedPath(hdEl.getAttribute("d")) : null;
-          const dig = digEl ? { x: +digEl.getAttribute("x"), y: +digEl.getAttribute("y"), font: +digEl.getAttribute("font-size") } : null;
-          if (cx - 4 * sp < minX) minX = cx - 4 * sp;
-          if (cx + 4 * sp > maxX) maxX = cx + 4 * sp;
-          notes[index] = {
-            beat: model.noteIndex[index].rawBeat,
-            cx, cy, rx, ry, rw, xm,
-            hd: hdTr && hdPath ? { path: hdPath, x: hdTr.x, y: hdTr.y, sx: hdTr.sx, sy: hdTr.sy } : null,
-            dig
-          };
-        });
-        const x0 = Math.floor(minX);
-        const w = Math.max(64, Math.ceil(maxX - x0));
-        chunks.push({
-          x0, w,
-          start: line[0].M.rawStart,
-          end: line[line.length - 1].M.rawEnd,
-          line, nextSlices, isLast, lane, numY, headX,
-          svgStrReady: true, state: 0, bm: null
-        });
-      }
-
+      // 조판 전에 필요한 박과 타건 위치만 수치로 구한다. 꾸밈음도 마디 여백에 포함한다.
       firstBeat = Infinity;
-      for (const n of notes) if (n && n.beat < firstBeat) firstBeat = n.beat;
+      notes = model.noteIndex.map(({ measure, voice, event, head, grace, rawBeat: beat }, i) => {
+        const slice = slices[measure];
+        const e = slice.M.voices.find(v => v.voice === voice).events[event];
+        const h = grace < 0 ? e.heads[head] : e.graces[grace];
+        const cx = beat * ppb, scale = grace < 0 ? 1 : metrics.graceScale;
+        slice.indices.push(i);
+        slice.left = Math.min(slice.left, cx - 4 * sp);
+        slice.right = Math.max(slice.right, cx + 4 * sp);
+        firstBeat = Math.min(firstBeat, beat);
+        return { beat, cx, cy: G.yOfStep(h.step, yTop, sp), rx: half * 1.56 * scale,
+          ry: sp * 0.78 * scale, rw: Math.max(1.6, sp * 0.16 * scale) };
+      });
       if (!isFinite(firstBeat)) firstBeat = 0;
 
-      // 왼쪽 고정 높은음자리표 + 박자표 비트맵 준비
-      const seenMeters = new Set();
+      // 다음 마디의 첫 머리까지 이어지는 붙임줄은 시작한 쪽에서만 그린다.
+      for (let i = 1; i < slices.length; i++) {
+        if (!slices[i - 1].tieToNext) continue;
+        const next = slices[i];
+        const edge = Number.isFinite(next.first) ? Math.max(next.x0, next.first) : next.x0;
+        slices[i - 1].right = Math.max(slices[i - 1].right, edge + 3.5 * sp);
+      }
+      chunks = [];
+      // 화면 너비 외에 양쪽 경계, 여백, 선행 1장에 쓸 픽셀을 나눠 둔다.
+      const budgetWidth = mode.budget / (4 * Math.ceil(SH * dpr) * dpr);
+      const maxW = Math.floor(Math.min(mode.width / dpr, Math.max(480, (budgetWidth - W) / 4)));
+      for (let i = 0; i < slices.length;) {
+        let end = i + 1, left = Math.floor(slices[i].left), right = Math.ceil(slices[i].right);
+        while (end < slices.length && end - i < CHUNK_BARS) {
+          const x0 = Math.min(left, Math.floor(slices[end].left));
+          const x1 = Math.max(right, Math.ceil(slices[end].right));
+          if (x1 - x0 > maxW) break;
+          left = x0;
+          right = x1;
+          end++;
+        }
+        const line = slices.slice(i, end);
+        const group = { line, nextSlices: slices.slice(end, end + 1), isLast: end === slices.length,
+          lane, numY, headX, noteIndices: line.flatMap(s => s.indices) };
+        // 긴 단일 마디는 같은 좌표계에서 나눈다. 경계 양쪽에 2px씩 더 그려 보간에 쓴다.
+        const span = right - left;
+        const count = span <= maxW ? 1 : Math.ceil(span / (maxW - 4));
+        for (let k = 0; k < count; k++) {
+          const a = left + Math.floor(span * k / count), b = left + Math.floor(span * (k + 1) / count);
+          const x0 = k ? a - 2 : a, x1 = k + 1 < count ? b + 2 : b;
+          const c = tile(group, x0, x1 - x0, chunks.length);
+          c.noteIndices = group.noteIndices;
+          if (count > 1) { c.clipLeft = a; c.clipRight = b; }
+          chunks.push(c);
+        }
+        i = end;
+      }
+
       let sig = { num: model.meter, den: 4 };
-      const myGen = gen;
       meterKeys = ms.map(M => {
         sig = M.timeSig || sig;
         const key = sig.num + "/" + (sig.den || 4);
-        if (!seenMeters.has(key)) {
-          seenMeters.add(key);
-          buildMeterBitmap(key, sig.num, sig.den || 4, myGen);
+        if (!meters.has(key)) {
+          const c = tile({ num: sig.num, den: sig.den || 4 }, 0, P);
+          c.key = key;
+          meters.set(key, c);
         }
         return key;
       });
+      fitTileBudget();
 
       // 단일 뷰포트 캔버스 생성
       canvas = document.createElement("canvas");
@@ -357,11 +473,8 @@
       ctx = canvas.getContext("2d", { alpha: false });
       strip.replaceChildren(canvas);
 
-      // 앞쪽 3개 청크를 미리 래스터화 시작(곡 열자마자 즉시 표시)
-      for (let i = 0; i < Math.min(3, chunks.length); i++) requestChunk(chunks[i]);
-
-      if (last) render(last.b, last.outcomes, last.state);
-      else render(0, new Uint8Array(notes.length), { status: "ready", secPerBeat: 1 });
+      // 첫 요청 위치는 호출자가 넘긴 실제 시작 박을 따른다.
+      if (last) paintFrame(last.b, last.outcomes, last.state);
     }
 
     function drawStaffLines(x0, x1) {
@@ -398,26 +511,27 @@
       lastShift = shift;
       const scaleY = viewH < SH ? viewH / SH : 1;
 
-      // 슬라이딩 윈도우: 현재 화면 기준 앞쪽 3청크 미리 래스터화, 지나간 먼 청크는 VRAM 해제
-      const fromBeat = view - judgeX / ppb - 2, toBeat = view + lookahead + 16;
-      let activeIdx = -1;
-      for (let i = 0; i < chunks.length; i++) {
-        const c = chunks[i];
-        const near = c.start <= toBeat && c.end >= fromBeat;
-        if (near) {
-          if (activeIdx < 0) activeIdx = i;
-          if (c.state === 0) requestChunk(c);
-        } else if (c.state === 2 && (activeIdx >= 0 ? i < activeIdx - 2 || i > activeIdx + 4 : c.end < fromBeat - 24)) {
-          disposeBitmap(c.bm);
-          c.bm = null;
-          c.state = 0;
-        }
+      const mIdx = clamp(converter.measureAtRaw(model, view), 0, meterKeys.length - 1);
+      const current = meters.get(meterKeys[mIdx]);
+      const idle = state.status === "ready" || state.status === "paused";
+      if (idle && painted && state.outcomesVersion != null && !rings.length &&
+          painted.shift === shift && painted.version === state.outcomesVersion &&
+          painted.spb === state.secPerBeat && current === meter) return;
+
+      // 타일 범위가 바뀔 때만 대기열을 교체한다. 점프하면 이전 위치의 대기 요청은 사라진다.
+      let lo = first;
+      while (lo > 0 && chunks[lo - 1].x0 + chunks[lo - 1].w + shift >= P - 2) lo--;
+      while (lo < chunks.length && chunks[lo].x0 + chunks[lo].w + shift < P - 2) lo++;
+      let hi = lo;
+      while (hi < chunks.length && chunks[hi].x0 + shift <= W + 2) hi++;
+      if (first !== lo || limit !== hi || meter !== current) {
+        first = lo;
+        limit = hi;
+        meter = current;
+        updateQueue();
       }
-      if (activeIdx >= 0) {
-        for (let k = activeIdx; k <= Math.min(chunks.length - 1, activeIdx + 3); k++) {
-          if (chunks[k].state === 0) requestChunk(chunks[k]);
-        }
-      }
+      painted = idle && !rings.length && state.outcomesVersion != null
+        ? { shift, version: state.outcomesVersion, spb: state.secPerBeat } : null;
 
       // 1. 종이 바탕 + 연속 오선
       ctx.setTransform(dpr, 0, 0, dpr * scaleY, 0, 0);
@@ -426,64 +540,73 @@
       drawStaffLines(P, W);
 
       // 2. 보이는 악보 청크 비트맵 복사 (단일 GPU 텍스처 블릿)
-      for (let i = 0; i < chunks.length; i++) {
+      for (let i = first; i < limit; i++) {
         const c = chunks[i];
         if (!c.bm) continue;
-        const dx = shift + c.x0;
-        if (dx + c.w < P - 2 || dx > W + 2) continue;
-        ctx.drawImage(c.bm, dx, 0, c.w, SH);
+        if (c.clipLeft != null) {
+          // 동일한 물리 픽셀 경계에서 자르므로 반투명 음표·붙임줄을 두 번 칠하지 않는다.
+          const left = Math.round((shift + c.clipLeft) * dpr) / dpr;
+          const right = Math.round((shift + c.clipRight) * dpr) / dpr;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(left, 0, right - left, SH);
+          ctx.clip();
+        }
+        ctx.drawImage(c.bm, shift + c.x0, 0, c.w, SH);
+        if (c.clipLeft != null) ctx.restore();
       }
 
       // 3. 보이는 음표 상태(판정선 링·맞힘/좋아요·놓침 X) 오버레이
       const win = Math.min(0.43, 0.235 / state.secPerBeat);
       const touchWin = Math.min(win, 0.12 / state.secPerBeat);
       const visMinX = P - 2 * sp, visMaxX = W + 2 * sp;
-      for (let i = 0; i < notes.length; i++) {
-        const n = notes[i];
-        if (!n) continue;
-        const sx = shift + n.cx;
-        if (sx < visMinX) continue;
-        if (sx > visMaxX) break;
-        const val = outcomes[i] || 0;
-        if (val === 1 || val === 2) {
-          if (n.hd) {
-            ctx.save();
-            ctx.translate(shift + n.hd.x, n.hd.y);
-            ctx.scale(n.hd.sx, n.hd.sy);
-            ctx.fillStyle = "#0e7c6b";
-            ctx.fill(n.hd.path);
-            ctx.restore();
-          }
-          if (n.dig) {
-            ctx.fillStyle = "rgba(14,124,107,0.18)";
+      for (let k = first; k < limit; k++) {
+        const c = chunks[k];
+        if (k > first && chunks[k - 1].group === c.group) continue;
+        for (const i of c.noteIndices) {
+          const n = notes[i], sx = shift + n.cx;
+          if (sx < visMinX || sx > visMaxX) continue;
+          const val = outcomes[i] || 0;
+          if (val === 1 || val === 2) {
+            if (n.hd) {
+              ctx.save();
+              ctx.translate(shift + n.hd.x, n.hd.y);
+              ctx.scale(n.hd.sx, n.hd.sy);
+              ctx.fillStyle = "#0e7c6b";
+              ctx.fill(n.hd.path);
+              ctx.restore();
+            }
+            if (n.dig) {
+              ctx.fillStyle = "rgba(14,124,107,0.18)";
+              ctx.beginPath();
+              ctx.arc(shift + n.dig.x, n.dig.y - n.dig.font * 0.36, n.dig.font * 0.52, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (val === 3) {
+            if (n.hd) {
+              ctx.save();
+              ctx.translate(shift + n.hd.x, n.hd.y);
+              ctx.scale(n.hd.sx, n.hd.sy);
+              ctx.fillStyle = "#b0435b";
+              ctx.fill(n.hd.path);
+              ctx.restore();
+            }
+            if (n.xm) {
+              ctx.strokeStyle = "#ffffff";
+              ctx.lineWidth = n.xm.w;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(shift + n.xm.x1, n.xm.y);
+              ctx.lineTo(shift + n.xm.x2, n.xm.y);
+              ctx.stroke();
+            }
+          } else if (Math.abs(view - n.beat) <= touchWin) {
+            ctx.strokeStyle = "#008f82";
+            ctx.lineWidth = n.rw;
             ctx.beginPath();
-            ctx.arc(shift + n.dig.x, n.dig.y - n.dig.font * 0.36, n.dig.font * 0.52, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (val === 3) {
-          if (n.hd) {
-            ctx.save();
-            ctx.translate(shift + n.hd.x, n.hd.y);
-            ctx.scale(n.hd.sx, n.hd.sy);
-            ctx.fillStyle = "#b0435b";
-            ctx.fill(n.hd.path);
-            ctx.restore();
-          }
-          if (n.xm) {
-            ctx.strokeStyle = "#ffffff";
-            ctx.lineWidth = n.xm.w;
-            ctx.lineCap = "round";
-            ctx.beginPath();
-            ctx.moveTo(shift + n.xm.x1, n.xm.y);
-            ctx.lineTo(shift + n.xm.x2, n.xm.y);
+            ctx.ellipse(sx, n.cy, n.rx, n.ry, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
-        } else if (Math.abs(view - n.beat) <= touchWin) {
-          ctx.strokeStyle = "#008f82";
-          ctx.lineWidth = n.rw;
-          ctx.beginPath();
-          ctx.ellipse(sx, n.cy, n.rx, n.ry, 0, 0, Math.PI * 2);
-          ctx.stroke();
         }
       }
 
@@ -495,9 +618,7 @@
       ctx.fillStyle = "#fbf7ec";
       ctx.fillRect(0, 0, P, SH);
       drawStaffLines(0.5 * sp, P);
-      const mIdx = Math.max(0, Math.min(meterKeys.length - 1, converter.measureAtRaw(model, view)));
-      const mBm = meterBitmaps.get(meterKeys[mIdx]);
-      if (mBm) ctx.drawImage(mBm, 0, 0, P, SH);
+      if (meter?.bm) ctx.drawImage(meter.bm, 0, 0, P, SH);
 
       // 6. 고정 판정선 + 정적 후광 + 위/아래 마름모
       ctx.fillStyle = "rgba(63,230,200,0.26)";
@@ -541,11 +662,12 @@
 
     function render(b, outcomes, state) {
       last = { b, outcomes, state };
-      paintFrame(b, outcomes, state);
+      if (pendingResize && state.status !== "playing") resize();
+      else paintFrame(b, outcomes, state);
     }
 
     function noteStruck(index, outcome) {
-      if (!notes || !notes[index] || reduced.matches || (outcome !== 1 && outcome !== 2)) return;
+      if (mode === LITE || !notes || !notes[index] || reduced.matches || (outcome !== 1 && outcome !== 2)) return;
       rings.push({ y: notes[index].cy, t0: root.performance.now() });
       if (rings.length > 12) rings.shift();
     }
@@ -555,11 +677,11 @@
       clearBitmaps();
       strip.remove();
       strip.replaceChildren();
-      model = last = vis = canvas = ctx = slices = chunks = notes = meterKeys = colorOf = null;
+      model = last = vis = canvas = ctx = chunks = notes = meterKeys = colorOf = null;
       rings = [];
     }
 
-    return { setScore, resize, render, noteStruck, destroy, getShift: () => lastShift };
+    return { setScore, setPerfMode, resize, render, noteStruck, destroy, getShift: () => lastShift };
   }
   root.KalimbaScrollStaff = { mount };
 })(window);

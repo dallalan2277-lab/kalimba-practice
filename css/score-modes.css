@@ -169,6 +169,12 @@
  .score #count{font-size:32px}
 }
 
+body.perf-lite .kn,body.perf-lite .kn :is(.hd,.acc,.ndot,.dig,.odot,.nacc){transition:none}
+body.perf-lite .ping2{animation:none;display:none}
+body.perf-lite .pageFade{animation:none}
+body.perf-lite #stepBar{background:#1a2241;box-shadow:none}
+body.perf-lite.score #feedback,body.perf-lite.score #count{will-change:auto}
+
 @media(prefers-reduced-motion:reduce){
  .kn,.kn .hd,.kn .acc,.kn .ndot,.kn .dig,.kn .odot,.kn .nacc{transition:none}
  .ping2{animation:none;display:none}

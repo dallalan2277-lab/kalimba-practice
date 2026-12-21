@@ -296,6 +296,7 @@
     const t = el("text", { x: r2(x), y: r2(base), "text-anchor": "middle", "font-size": r2(f), "font-weight": 800,
       "font-family": "'Segoe UI', Arial, sans-serif", class: "dig" }, g);
     t.textContent = digit;
+    if (o.meta) o.meta.dig = { x: r2(x), y: r2(base), font: r2(f) };
     if (alter) {
       const an = alter > 0 ? "sharp" : "flat", s = f * 0.26;
       el("path", { d: PATHS[an].d, transform: "translate(" + r2(x - f * 0.32 - PATHS[an].w * s - 1) + " " + r2(base - f * 0.55) + ") scale(" + r2(s, 3) + ")", class: "nacc" }, g);
@@ -454,6 +455,7 @@
    *                                 여기서 끝 음을 찾으면 시작 덩어리에서 온전한 붙임줄을 그린다.
    *                                 STEP 2 권장: splitTies {open:false, close:false} + nextSlices = 다음 덩어리 첫 마디.
    *   byIndex                       (선택) 결과를 넣을 기존 Map(덩어리 여러 개가 한 Map을 공유할 때)
+   *   metaOut                       (선택) Map, 배열, 객체 또는 (sheetIndex, meta) 콜백
    */
   function engrave(parent, slices, opts) {
     opts = opts || {};
@@ -461,6 +463,7 @@
     if (!(sp > 0) || !isFinite(yTop)) throw new Error("[staff-glyphs] engrave: opts.sp와 opts.yTop이 필요합니다");
     slices = (slices || []).filter(L => L && L.M);
     const byIndex = opts.byIndex instanceof Map ? opts.byIndex : new Map();
+    const meta = opts.metaOut ? new Map() : null;
     const stemW = Math.max(1, 0.12 * sp), lth = Math.max(1, 0.16 * sp);
     const laneY = opts.numberLaneY != null ? opts.numberLaneY : opts.laneY;
     const showNums = !!opts.numbers && isFinite(laneY);
@@ -500,11 +503,18 @@
       for (let s = 12; s <= hi; s += 2) one(s, steps.filter(h => h.step >= s));
       for (let s = 0; s >= lo; s -= 2) one(s, steps.filter(h => h.step <= s));
     }
-    function headDeco(owner, x, y, hw, scale) {
-      el("ellipse", { cx: r2(x + hw / 2), cy: r2(y), rx: r2(hw * 0.78), ry: r2(sp * 0.78 * scale), class: "ring",
-        "stroke-width": r2(Math.max(1.6, sp * 0.16 * scale)) }, owner);
-      el("line", { x1: r2(x - 0.15 * sp * scale), x2: r2(x + hw + 0.15 * sp * scale), y1: r2(y), y2: r2(y), class: "xm",
-        "stroke-width": r2(Math.max(1.4, sp * 0.14 * scale)) }, owner);
+    function headDeco(owner, x, y, hw, scale, index, name) {
+      const cx = r2(x + hw / 2), cy = r2(y), rx = r2(hw * 0.78), ry = r2(sp * 0.78 * scale);
+      const rw = r2(Math.max(1.6, sp * 0.16 * scale));
+      const x1 = r2(x - 0.15 * sp * scale), x2 = r2(x + hw + 0.15 * sp * scale);
+      const w = r2(Math.max(1.4, sp * 0.14 * scale));
+      el("ellipse", { cx, cy, rx, ry, class: "ring", "stroke-width": rw }, owner);
+      el("line", { x1, x2, y1: cy, y2: cy, class: "xm", "stroke-width": w }, owner);
+      if (meta) {
+        const s = r2(sp * scale, 4);
+        meta.set(index, { cx, cy, rx, ry, rw, xm: { x1, x2, y: cy, w },
+          hd: { d: PATHS[name].d, x: r2(x), y: cy, sx: s, sy: s }, dig: null });
+      }
     }
 
     /* 음표 하나(화음 포함) 배치: 머리·덧줄·임시표·점·꾸밈음, 줄기 기하 계산 */
@@ -538,7 +548,7 @@
         const owner = h.sheetIndex != null ? kn(h.sheetIndex, h) : g;
         glyph(owner, hn, x, y, sp, "hd");
         grow(y - sp / 2, y + sp / 2);
-        if (h.sheetIndex != null) headDeco(owner, x, y, hw, 1);
+        if (h.sheetIndex != null) headDeco(owner, x, y, hw, 1, h.sheetIndex, hn);
         rec.headLeft.set(h, x);
         edge = Math.min(edge, x); xMin = Math.min(xMin, x); xMax = Math.max(xMax, x + hw);
         if (colOf.has(h)) {
@@ -601,7 +611,7 @@
         ledgers(owner, [gr], () => lx, ghw);
         glyph(owner, "headBlack", lx, y, sp, "hd grace", s);
         grow(y - sp * s / 2, y + sp * s / 2);
-        if (gr.sheetIndex != null) headDeco(owner, lx, y, ghw, s);
+        if (gr.sheetIndex != null) headDeco(owner, lx, y, ghw, s, gr.sheetIndex, "headBlack");
         if (gr.accidental && PATHS[gr.accidental]) {
           const P = PATHS[gr.accidental];
           glyph(owner, gr.accidental, lx - 0.2 * sp - P.w * sp * s, y, sp, "acc", s);
@@ -784,7 +794,7 @@
         list.sort((a, b) => b.h.number - a.h.number || (b.h.alter || 0) - (a.h.alter || 0));
         list.forEach(({ h, x }, i) => {
           const y = laneY + i * cellH;
-          numberCell(kn(h.sheetIndex, h), { x, y, head: h, sp, colorOf, numberStyle });
+          numberCell(kn(h.sheetIndex, h), { x, y, head: h, sp, colorOf, numberStyle, meta: meta?.get(h.sheetIndex) });
           grow(y, y + cellH);
         });
       }
@@ -793,7 +803,7 @@
         if (r.L !== L || !r.graceX) continue;
         for (const [gr, x] of r.graceX) {
           if (gr.sheetIndex == null) continue;
-          numberCell(kn(gr.sheetIndex, gr, true), { x, y: laneY, grace: gr, sp, scale: GRACE_NUM, colorOf, numberStyle });
+          numberCell(kn(gr.sheetIndex, gr, true), { x, y: laneY, grace: gr, sp, scale: GRACE_NUM, colorOf, numberStyle, meta: meta?.get(gr.sheetIndex) });
           grow(laneY, laneY + cellH * GRACE_NUM);
         }
       }
@@ -854,6 +864,12 @@
     for (const L of slices) drawSlice(L);
     for (const L of opts.nextSlices || []) if (L && L.M) registerGhost(L);
     drawTies();
+    if (meta) for (const [i, geometry] of meta) {
+      const out = opts.metaOut;
+      if (typeof out === "function") out(i, geometry);
+      else if (typeof out.set === "function" && !Array.isArray(out)) out.set(i, geometry);
+      else out[i] = geometry;
+    }
     if (!isFinite(minY)) { minY = yTop; maxY = yTop + 4 * sp; }
     minY = Math.min(minY, yTop); maxY = Math.max(maxY, yTop + 4 * sp);
     return { byIndex, bounds: { minY, maxY }, group: g };

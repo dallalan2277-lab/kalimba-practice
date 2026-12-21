@@ -3,7 +3,7 @@
   "use strict";
 
   const VERSION = 1, B = 48, CHORD_TOL = 0.12;
-  const cache = new Map();
+  const MAX_CACHE = 16, cache = new Map();
 
   function atOrBefore(starts, x) {
     let lo = 0, hi = starts.length;
@@ -454,31 +454,62 @@
     return { noteIndex, stats };
   }
 
-  function build(chart, sheet, opts = {}) {
-    const src = opts.allNotes ?? sheet;
+  // 변환에 쓰는 원본 값과 sheet 위치를 그대로 대조한다. 같은 객체의 제자리 수정도 감지한다.
+  function matches(saved, chart, sheet, src) {
+    const pulses = chart.introPulses, old = saved.introPulses;
+    if (saved.model.meter !== chart.meter || saved.firstMeasure !== chart.firstMeasure ||
+        saved.barOffset !== chart.barOffset || saved.meterRestartBeat !== chart.meterRestartBeat ||
+        saved.inputs.length !== src.length || pulses?.length !== old?.length) return false;
+    if (pulses) for (let i = 0; i < pulses.length; i++) if (pulses[i] !== old[i]) return false;
+    for (let j = 0; j < src.length; j++) {
+      const n = src[j], prev = saved.inputs[j];
+      // 원본 객체가 교체되면 중복·누락을 포함한 소속 검사를 아래 build에서 다시 한다.
+      if (prev.ref !== n || prev.beat !== n.beat || prev.length !== n.length ||
+          prev.number !== n.number || prev.alter !== n.alter || prev.main !== n.main ||
+          prev.scoreBeat !== n.scoreBeat || (prev.index != null && sheet[prev.index] !== n)) return false;
+    }
+    return true;
+  }
+
+  function build(chart, sheet, opts) {
+    const src = opts?.allNotes ?? sheet;
     if (!sheet.length || !Number.isInteger(chart.meter) || chart.meter < 1) {
       throw new Error("빈 악보이거나 박자 정보가 없습니다.");
     }
+    // 최대 16개 중 곡·단계·음 수가 같은 항목만 검사해 적중 시 키 문자열도 만들지 않는다.
+    for (const saved of cache.values()) {
+      const m = saved.model;
+      if (m.slug !== chart.slug || m.partCode !== (chart.partCode || null) || m.noteIndex.length !== sheet.length) continue;
+      if (!matches(saved, chart, sheet, src)) break;
+      cache.delete(m.key);
+      cache.set(m.key, saved);
+      return m;
+    }
     const key = [chart.slug, chart.partCode || "", sheet.length].join("|");
-    const indices = new Map(sheet.map((n, i) => [n, i]));
-    const notes = src.map(n => {
+    const indices = new Map();
+    for (let i = 0; i < sheet.length; i++) indices.set(sheet[i], i);
+    const inputs = new Array(src.length);
+    let found = 0;
+    const notes = src.map((n, j) => {
       // 인쇄된 악보의 박과 손으로 튕긴 실제 시각을 분리해 엇박과 쉼을 지킨다.
       const m = n.scoreBeat ?? toMusical(chart, n.beat);
       const mLen = n.scoreBeat == null ? toMusical(chart, n.beat + n.length) - m : n.length;
-      if (!Number.isFinite(m) || !Number.isFinite(mLen) || !Number.isInteger(n.number)) {
+      if (!Number.isFinite(n.beat) || !Number.isFinite(n.length) || n.length <= 0 ||
+          !Number.isFinite(m) || !Number.isFinite(mLen) || !Number.isInteger(n.number) || n.number < 1 || n.number > 17) {
         throw new Error("음의 위치, 길이 또는 번호가 잘못되었습니다.");
       }
+      const index = indices.get(n);
+      if (index === -1) throw new Error("sheet의 음을 원곡에서 한 번씩 찾을 수 없습니다.");
+      if (index != null) { indices.set(n, -1); found++; }
+      inputs[j] = { ref: n, beat: n.beat, length: n.length, number: n.number,
+        alter: n.alter, main: n.main, scoreBeat: n.scoreBeat, index };
       return { raw: n.beat, length: n.length, m, mLen, number: n.number, alter: n.alter || 0,
-        v: n.main === false ? 1 : 0, index: indices.get(n) };
+        v: n.main === false ? 1 : 0, index };
     });
-    if (indices.size !== sheet.length || notes.filter(n => n.index != null).length !== sheet.length) {
+    if (found !== sheet.length) {
       throw new Error("sheet의 음을 원곡에서 한 번씩 찾을 수 없습니다.");
     }
-    // 새 곡이 같은 키를 쓰거나 원본이 수정되어도 예전 결과를 돌려주지 않는다.
     const written = src.every(n => n.scoreBeat != null);
-    const signature = JSON.stringify([written, chart.firstMeasure, chart.meter, chart.barOffset, chart.meterRestartBeat, chart.introPulses, notes]);
-    const saved = cache.get(key);
-    if (saved && saved.signature === signature) return saved.model;
 
     notes.sort((a, b) => a.raw - b.raw);
     const clean = notes.filter(n => Math.abs(n.length - Math.round(n.length * 4) / 4) <= 0.02).length >= 0.9 * notes.length;
@@ -510,7 +541,10 @@
       // 가락만 보여 주는 단계에서도 반주는 원곡 전체 길이로 재생된다.
       rawAudioEnd: src.reduce((end, n) => Math.max(end, n.beat + n.length), -Infinity)
     };
-    cache.set(key, { signature, model });
+    cache.delete(key);
+    cache.set(key, { model, inputs, firstMeasure: chart.firstMeasure, barOffset: chart.barOffset,
+      meterRestartBeat: chart.meterRestartBeat, introPulses: chart.introPulses?.slice() });
+    if (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
     return model;
   }
 

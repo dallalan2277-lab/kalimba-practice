@@ -167,6 +167,8 @@
     let lastB = null, lastStatus = null, lastSpb = 0.5;
     let pendingRestore = false;
     let applied = null, forceApply = true, lastOutcomes = null;
+    let lastAppliedVer, lastOutcomesVer, perfMode = "normal";
+    let preparedPage = null, idleTask = null;
     let byIndex = new Map(), measRect = new Map(), guideLayer = null, lastGuideKey = "";
     let lastNotified = "";
     const turnLog = [];
@@ -175,7 +177,7 @@
     const api = {
       onPageChange: null,
       onOptionsChange: null,
-      setScore, resize, render, noteStruck, setOptions, goPage, destroy,
+      setScore, setPerfMode, resize, render, noteStruck, setOptions, goPage, destroy,
       get page() { return pageInfoObj(); },
       get diag() { return diag(); },
       debug: {
@@ -283,12 +285,14 @@
     function relayout(force) {
       if (!model || destroyed) return false;
       const stageW = container.clientWidth, pw = pageWrap.clientWidth, ph = pageWrap.clientHeight;
+      if (!force && L && L.pw === pw && L.ph === ph && L.stageW === stageW) return false;
+      discardNext();
       if (!(stageW > 0 && pw > 0 && ph > 0)) {          // 아직 보이지 않음(display:none) → ResizeObserver가 다시 부른다
         L = null; pageWrap.replaceChildren(); byIndex = new Map();
+        guideLayer = null; measRect.clear();
         updatePager();
         return false;
       }
-      if (!force && L && L.pw === pw && L.ph === ph && L.stageW === stageW) return false;
       L = finishLayout(choosePlan(stageW, pw, ph));
       show(restoreTarget(), false);
       return true;
@@ -358,8 +362,7 @@
 
     function drawPage(p) {
       const sp = L.sp, pw = L.pw, ph = L.ph, rows = L.pages[p];
-      pageWrap.replaceChildren();
-      byIndex = new Map(); measRect = new Map(); lastGuideKey = "";
+      const byIndex = new Map(), measRect = new Map();
       const used = rows.reduce((s, R) => s + R.h, 0);
       const needH = used + 0.4 * sp <= ph + 0.01 ? ph : used + 0.8 * sp;   // 한 줄도 안 들어가는 아주 낮은 무대만 viewBox로 줄여 보인다
       const svg = G.el("svg", {
@@ -367,9 +370,8 @@
         preserveAspectRatio: "xMidYMin meet", "aria-hidden": "true", focusable: "false",
         "data-page": p, "data-rows": rows.length, "data-sp": L.sp,
       });
-      pageWrap.appendChild(svg);
       G.el("rect", { x: 0, y: 0, width: pw, height: r2(needH), rx: r2(Math.min(14, 1.2 * sp)), class: "paper", fill: "var(--paper, #fbf7ec)" }, svg);
-      guideLayer = G.el("g", { class: "guideLayer" }, svg);
+      const guideLayer = G.el("g", { class: "guideLayer" }, svg);
       const gap = rows.length > 1 ? Math.min(2.5 * sp, Math.max(0, (ph - 0.4 * sp - used) / rows.length)) : 0;
       let top = 0.4 * sp + Math.min(gap / 2, sp);
       const nLines = L.lines.length;
@@ -414,20 +416,48 @@
           splitTies: { open: R.i < nLines - 1, close: R.i > 0 },
         });
       }
-      return svg;
+      return { page: p, layout: L, svg, byIndex, measRect, guideLayer };
+    }
+
+    function discardNext() {
+      preparedPage = null;
+      if (!idleTask) return;
+      if (idleTask.idle) root.cancelIdleCallback(idleTask.id);
+      else root.clearTimeout(idleTask.id);
+      idleTask = null;
+    }
+
+    function prepareNext() {
+      if (destroyed || !L || page + 1 >= L.pages.length) return;
+      const next = page + 1, layout = L;
+      const idle = typeof root.requestIdleCallback === "function" && typeof root.cancelIdleCallback === "function";
+      const task = idleTask = { idle, id: null };
+      const prepare = () => {
+        if (idleTask !== task) return;
+        idleTask = null;
+        if (!destroyed && layout === L && page + 1 === next) preparedPage = drawPage(next);
+      };
+      task.id = idle ? root.requestIdleCallback(prepare) : root.setTimeout(prepare, 40);
     }
 
     function show(p, fade) {
       if (!L) { updatePager(); notify(); return; }
       page = clamp(p | 0, 0, L.pages.length - 1);
-      const svg = drawPage(page);
-      if (fade && !reduced() && typeof svg.animate === "function") {
+      const ready = preparedPage && preparedPage.page === page && preparedPage.layout === L ? preparedPage : null;
+      discardNext();
+      const view = ready || drawPage(page);
+      const svg = view.svg;
+      byIndex = view.byIndex; measRect = view.measRect; guideLayer = view.guideLayer;
+      lastGuideKey = "";
+      pageWrap.replaceChildren(svg);
+      if (fade && perfMode !== "lite" && !reduced() && typeof svg.animate === "function") {
         try { svg.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: FADE_MS, easing: "ease-out" }); } catch (e) { /* 없음 */ }
       }
       updatePager();
       forceApply = true;
-      if (lastOutcomes) applyOutcomes(lastOutcomes);
+      if (lastOutcomes) applyOutcomes(lastOutcomes, true);
       drawGuide(lastB, lastStatus);
+      prepareNext();
       notify();
     }
 
@@ -463,23 +493,20 @@
       g.classList.remove("is-hit", "is-good", "is-miss");
       if (o > 0 && o < 4) g.classList.add(OUT_CLASS[o]);
     }
-    function applyOutcomes(out) {
+    function applyOutcomes(out, fresh = false) {
       if (!out) return;
       const n = out.length;
-      if (!applied || applied.length !== n) { applied = new Uint8Array(n).fill(255); forceApply = true; }
-      if (forceApply) {
-        forceApply = false;
-        for (const [i, g] of byIndex) if (i < n) setCls(g, out[i]);
-        for (let i = 0; i < n; i++) applied[i] = out[i];
-        return;
-      }
-      for (let i = 0; i < n; i++) {
+      if (!applied || applied.length !== n) { applied = new Uint8Array(n); forceApply = true; }
+      // 다른 쪽의 값은 그 쪽을 표시할 때 판정 배열에서 다시 읽는다.
+      for (const [i, g] of byIndex) {
+        if (i >= n) continue;
         const o = out[i];
-        if (o === applied[i]) continue;
+        if (!forceApply && o === applied[i]) continue;
         applied[i] = o;
-        const g = byIndex.get(i);
-        if (g) setCls(g, o);
+        if (!fresh || o) setCls(g, o);  // 새 SVG에는 아직 판정 클래스가 없다.
       }
+      forceApply = false;
+      lastAppliedVer = lastOutcomesVer;
     }
     function drawGuide(b, status) {
       if (!guideLayer || !L) return;
@@ -499,8 +526,12 @@
     }
 
     /* ── 공개 메서드 ── */
+    function setPerfMode(mode) { perfMode = mode === "lite" ? "lite" : "normal"; }
+
     function setScore(m, o) {
+      discardNext();
       o = o || {};
+      setPerfMode(o.perfMode);
       model = m || null;
       colorOf = typeof o.colorOf === "function" ? o.colorOf : null;
       if (o.options) {
@@ -515,6 +546,8 @@
       optNum.setAttribute("aria-checked", String(numbers));
       optGuide.setAttribute("aria-checked", String(measureGuide));
       applied = null; forceApply = true; lastOutcomes = null;
+      lastAppliedVer = lastOutcomesVer = undefined;
+      guideLayer = null; measRect.clear();
       lastStatus = null; pendingRestore = true; page = 0; lastNotified = "";
       turnLog.length = 0;
       L = null;
@@ -532,7 +565,7 @@
       if (st.secPerBeat > 0) lastSpb = st.secPerBeat;
       const spb = lastSpb;
       lastB = b;
-      if (outcomes) lastOutcomes = outcomes;
+      if (outcomes) { lastOutcomes = outcomes; lastOutcomesVer = st.outcomesVersion; }
       const prev = lastStatus;
       lastStatus = status;
       if (!L) return;
@@ -544,16 +577,18 @@
         if (setFollow(true)) notify();
         else { const t = followPageFor(b, status, spb); if (t !== page) show(t, false); else notify(); }
       } else if (status === "playing" && follow) {
-        while (page + 1 < L.pages.length) {
-          const tb = turnBeatFor(page, spb);
+        let targetPage = page;
+        while (targetPage + 1 < L.pages.length) {
+          const tb = turnBeatFor(targetPage, spb);
           if (!(b >= tb)) break;
-          const from = page, cur = L.pageRaw[from], nxt = L.pageRaw[from + 1];
+          const from = targetPage, cur = L.pageRaw[from], nxt = L.pageRaw[from + 1];
           turnLog.push({ b, from, to: from + 1, curHi: cur.hi, nxtLo: nxt.lo, turnBeat: tb });
           if (turnLog.length > TURN_LOG_MAX) turnLog.shift();
-          show(from + 1, true);
+          targetPage++;
         }
+        if (targetPage !== page) show(targetPage, true);
       }
-      if (outcomes) applyOutcomes(outcomes);
+      if (outcomes && (forceApply || st.outcomesVersion == null || st.outcomesVersion !== lastAppliedVer)) applyOutcomes(outcomes);
       drawGuide(b, status);
     }
 
@@ -565,6 +600,7 @@
     }
 
     function setOptions(o) {
+      discardNext();
       o = o || {};
       const nNum = o.numbers != null ? !!o.numbers : numbers;
       const nGuide = o.measureGuide != null ? !!o.measureGuide : measureGuide;
@@ -574,6 +610,7 @@
       numbers = nNum;
       if (nGuide !== measureGuide) { measureGuide = nGuide; lastGuideKey = ""; drawGuide(lastB, lastStatus); }
       if (numChanged && model) relayout(true);        // 줄 높이가 바뀌어 쪽 배치를 다시 계산(쪽은 follow/readMeasure로 복원)
+      else prepareNext();
     }
 
     function goPage(arg) {
@@ -587,6 +624,8 @@
     function destroy() {
       if (destroyed) return;
       destroyed = true;
+      discardNext();
+      guideLayer = null; applied = lastOutcomes = null;
       if (ro) { try { ro.disconnect(); } catch (e) { /* 없음 */ } }
       if (rafId && root.cancelAnimationFrame) root.cancelAnimationFrame(rafId);
       if (box.parentNode) box.parentNode.removeChild(box);
