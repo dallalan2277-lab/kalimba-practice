@@ -515,6 +515,9 @@ body.home{background:radial-gradient(ellipse 64% 460px at 68% 75px,#353c7d99,tra
 .tick[aria-pressed=true] circle{stroke:#92ead6}
 .endline{gap:10px;padding:24px 3px 32px;flex-wrap:wrap}
 .endline a,#viewAll{color:var(--aqua)}
+.feedbackLink{display:inline-flex;align-items:center;min-height:44px;font-weight:800;text-decoration:none;white-space:nowrap}
+.feedbackLink:hover{text-decoration:underline}
+.feedbackRow{font-size:14px;color:#dfe4fc;margin-top:10px}
 #nothing{margin:3em 0;text-align:center}
 #choices{gap:7px}#choices button{padding:10px 15px}#choices button strong{font-size:17px}
 #completeBtn,#backResult{width:100%;min-height:44px;color:var(--aqua);margin-top:10px;background:#ffffff09}
@@ -731,10 +734,12 @@ body.real .song .layoutSwitch:not(#stepSwitch){display:none}
  #guide{padding:0 10px}
 }
 
-/* 가볍게·연주 설정: 곡·STEP·연주 방식이 바뀌어도 늘 위쪽 막대의 같은 자리 */
+/* 저사양 모드·연주 설정: 곡·STEP·연주 방식이 바뀌어도 늘 위쪽 막대의 같은 자리 */
 #liteBtn,#mixBtn{display:none;min-height:38px;padding:0 13px;border-radius:12px;border:1px solid #536994;font-size:14px;font-weight:800;color:#e2e6fc;white-space:nowrap}
 .timepiece:not(.home) #liteBtn,.timepiece:not(.home) #mixBtn{display:flex}
-#mixBtn span{white-space:pre;margin-right:-8px}
+#mixBtn span,#liteBtn span{white-space:pre}
+#mixBtn span{margin-right:-8px}
+#liteBtn span{margin-left:-8px}
 #liteBtn:hover,#mixBtn:hover{background:#243052}
 #liteBtn[aria-pressed=true]{color:var(--aqua);background:#214251;border-color:#8affdf55}
 @media(max-width:820px){.timepiece nav{gap:4px}}
@@ -743,14 +748,14 @@ body.real .song .layoutSwitch:not(#stepSwitch){display:none}
  .timepiece nav{gap:3px}
  .timepiece #helpBtn,.timepiece #sound{width:36px}
  #liteBtn,#mixBtn{min-height:36px;padding:0 7px;font-size:12px}
- #mixBtn span{display:none}
+ #mixBtn span,#liteBtn span{display:none}
  #stepSwitch .lbl{padding:0 1px 0 4px}
  #clockPart{flex:1 1 0;width:0;min-width:0;max-width:170px;margin-right:6px;text-overflow:ellipsis}
 }
 @media(max-height:540px) and (orientation:landscape){
  .timepiece header .wrap{width:auto}
  #liteBtn,#mixBtn{min-height:34px;padding:0 7px;font-size:12px}
- #mixBtn span{display:none}
+ #mixBtn span,#liteBtn span{display:none}
  .timepiece .song,.timepiece.expanded .song{margin-left:202px}
 }
 body.perf-lite .wood:before{content:none;background:none;mix-blend-mode:normal}
@@ -832,7 +837,7 @@ body.perf-lite .lanes,body.perf-lite #notes,body.perf-lite #beats{mask-image:non
 <header><div class="wrap">
  <div class="wordmark"><svg aria-hidden="true" viewBox="0 0 48 44"><use href="#mark"/></svg>칼림바 정원</div>
  <button id="backHall" aria-label="곡 목록" hidden></button><select id="clockPart" aria-label="연습 단계 선택" hidden></select><nav aria-label="도움말과 화면 설정">
-  <button id="liteBtn" aria-pressed="false">가볍게</button><button id="mixBtn" aria-haspopup="dialog"><span>연주 </span>설정</button>
+  <button id="liteBtn" aria-pressed="false" aria-label="저사양 모드">저사양<span> 모드</span></button><button id="mixBtn" aria-haspopup="dialog"><span>연주 </span>설정</button>
   <button id="helpBtn" aria-haspopup="dialog"><i data-icon="help"></i><span>연주 방법</span></button>
   <span class="divider"></span>
   <button class="iconBtn" id="sound" title="소리 끄기" aria-label="소리 끄기"><i data-icon="sound"></i></button>
@@ -857,7 +862,7 @@ body.perf-lite .lanes,body.perf-lite #notes,body.perf-lite #beats{mask-image:non
  </div>
  <div id="collection"></div>
  <p id="nothing" hidden>이 단계의 연습을 모두 마쳤어요. <button id="viewAll">전체 곡 보기</button></p>
- <div class="endline"><span id="localInfo">완료 표시와 최고 기록은 이 브라우저에 저장돼요.</span><a href="https://dallalan2277-lab.github.io/kalimba-practice/" target="_blank" rel="noopener noreferrer">기존 영상 자료실 ↗</a></div>
+ <div class="endline"><span id="localInfo">완료 표시와 최고 기록은 이 브라우저에 저장돼요.</span><a class="feedbackLink" href="https://docs.google.com/forms/d/e/1FAIpQLSeaUhYWokar6ynZKa89du5YfqXLGZtI-BtgyWmK7lBB9q45zw/viewform" target="_blank" rel="noopener noreferrer">의견 보내기 ↗</a></div>
 </div>
 </section>
 <dialog id="offline" aria-labelledby="offlineLabel">
@@ -973,7 +978,7 @@ body.perf-lite .lanes,body.perf-lite #notes,body.perf-lite #beats{mask-image:non
 <label>화면 효과<select id="perfMode">
  <option value="auto">자동 (기기 맞춤)</option>
  <option value="normal">기본</option>
- <option value="lite">가볍게 (저사양)</option>
+ <option value="lite">저사양 모드</option>
 </select></label>
 <p id="mixInfo">연습용 반주에 맞춰 연습해요. 소리를 끄려면 왼쪽 끝까지 밀어요.</p><label>반주<input type="range" id="backingVolume" min="0" max="100" step="5" aria-label="연습 반주 음량"><output id="backingValue"></output></label><label>안내음<input type="range" id="melodyVolume" min="0" max="100" step="5" aria-label="안내음 음량"><output id="melodyValue"></output></label><label>내 건반<input type="range" id="fingerVolume" min="0" max="100" step="5" aria-label="내 건반 음량"><output id="fingerValue"></output></label><label>박자 소리<input type="range" id="clickVolume" min="0" max="100" step="5" aria-label="박자 소리 음량"><output id="clickValue"></output></label><p id="guideTip">‘혼자 연주’ 단계에서만 안내음이 꺼진 채로 시작해요. 연주 화면에서 언제든 켜거나 끌 수 있어요.</p>
 <button class="primary wide close">연주 화면으로</button></dialog><dialog id="help" aria-labelledby="helpTitle">
@@ -990,8 +995,8 @@ body.perf-lite .lanes,body.perf-lite #notes,body.perf-lite #beats{mask-image:non
  <p><b>빠르기</b>를 낮추면 더 천천히 내려와요. <b>안내음</b>을 끄면 반주에 맞춰 직접 연주할 수 있어요. 반복을 켜면 다음 연주가 바로 시작돼요.</p>
  <details><summary>곡과 영상 정보</summary>
  <p id="sourceInfo"></p>
- <a href="https://dallalan2277-lab.github.io/kalimba-practice/" target="_blank" rel="noopener noreferrer">기존 칼림바 연습실 열기 ↗</a>
  </details>
+ <div class="feedbackRow">불편한 점이나 바라는 점이 있나요? <a class="feedbackLink" href="https://docs.google.com/forms/d/e/1FAIpQLSeaUhYWokar6ynZKa89du5YfqXLGZtI-BtgyWmK7lBB9q45zw/viewform" target="_blank" rel="noopener noreferrer">의견 보내기 ↗</a></div>
  <button class="primary wide close">알겠어요</button>
 </dialog>
 <dialog id="result" aria-labelledby="endTitle">
@@ -1456,7 +1461,7 @@ let preference="auto",effectivePerf="normal",slowDevice=false;
 try{
  const savedMode=localStorage.getItem(perfKey);
  if(savedMode==="lite"||savedMode==="normal")preference=savedMode;
- // 한 번 버벅인 기기는 이 탭을 닫을 때까지 곡을 바꾸거나 새로 고쳐도 가볍게 유지한다.
+ // 한 번 버벅인 기기는 이 탭을 닫을 때까지 곡을 바꾸거나 새로 고쳐도 저사양 모드로 유지한다.
  slowDevice=sessionStorage.getItem(slowKey)==="1";
 }catch{}
 perfSelect.value=preference;
@@ -1465,7 +1470,7 @@ function showPerf(){
  const lite=effectivePerf==="lite",btn=$("liteBtn");
  document.body.classList.toggle("perf-lite",lite);
  btn.setAttribute("aria-pressed",lite);
- btn.title=lite?"가볍게 켜짐 · 누르면 원래 화면 효과로 돌아가요":"화면이 버벅이면 눌러 보세요";
+ btn.title=lite?"저사양 모드 켜짐 · 누르면 원래 화면 효과로 돌아가요":"화면이 버벅이면 눌러 보세요";
 }
 showPerf();
 function setSlow(slow){
@@ -1497,7 +1502,7 @@ function sampleFrame(ts){
  if(ts-sampleStart<3000)return;
  slowWindows=slowCount>frameCount*.2?slowWindows+1:0;
  sampleStart=ts;frameCount=slowCount=0;
- if(slowWindows>=2){slowWindows=0;setSlow(true);applyPerf();perfNote("화면이 버벅여서 가볍게 바꿨어요.")}
+ if(slowWindows>=2){slowWindows=0;setSlow(true);applyPerf();perfNote("화면이 버벅여서 저사양 모드를 켰어요.")}
 }
 // 단계가 있는 곡에서는 #hint가 숨으므로 단계 이름 자리에 잠깐 알린다.
 let perfNoteTask=0,perfNoteText="",stageLabel="";
@@ -1519,7 +1524,7 @@ perfSelect.onchange=()=>choosePerf(perfSelect.value);
 $("liteBtn").onclick=()=>{
  // 직접 켠 것을 끄면 자동으로 돌아가고, 자동으로 켜진 것을 끄면 다시 켜지지 않게 기본으로 고정한다.
  choosePerf(effectivePerf!=="lite"?"lite":preference==="lite"?"auto":"normal");
- perfNote(effectivePerf==="lite"?"가볍게 바꿨어요. 음표와 소리는 그대로예요.":"원래 화면 효과로 돌아왔어요.");
+ perfNote(effectivePerf==="lite"?"저사양 모드를 켰어요. 음표와 소리는 그대로예요.":"저사양 모드를 껐어요.");
 };
 const icon=id=>'<svg class="ico" aria-hidden="true"><use href="#i-'+id+'"/></svg>';
 document.querySelectorAll("i[data-icon]").forEach(i=>i.innerHTML=icon(i.dataset.icon));
@@ -2290,7 +2295,7 @@ function draw(b,ts){
 }
 let frameTimer=0;
 function stopFrames(){cancelAnimationFrame(raf);clearTimeout(frameTimer)}
-// 가볍게 모드의 STEP 1은 이동을 합성기가 맡으므로 건반 불빛·채점만 초당 30번 살핀다. 나머지는 화면마다 그린다.
+// 저사양 모드의 STEP 1은 이동을 합성기가 맡으므로 건반 불빛·채점만 초당 30번 살핀다. 나머지는 화면마다 그린다.
 function nextFrame(){
  if(effectivePerf==="lite"&&noteTrack?.glide&&status==="playing")frameTimer=setTimeout(frame,33);
  else raf=requestAnimationFrame(frame);
@@ -2587,6 +2592,7 @@ function route(){
  if(home)lastScroll=window.scrollY;
  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
  if(window.QrDock&&!pinSpace())window.QrDock.close();
+ if(!home&&chart)lastSpot=feedbackSpot();
  pause();silence();home=sel<0;
  const free=sel===tracks.length;
  document.body.classList.toggle('home',home);
@@ -2617,6 +2623,22 @@ function route(){
  }
  if(window.QrDock&&!isLocal)window.QrDock.setSong(schoolAddress(),home?'곡 목록':chart.title);
 }
+// 의견 폼의 '기기 정보' 칸을 미리 채운다. 이름·기록처럼 사람을 알 수 있는 값은 넣지 않는다.
+let lastSpot='';
+function feedbackSpot(){
+ const step=(SM?.hashSuffix()||'').replace('&step=','')||'1';
+ return document.body.classList.contains('free')?'자유 연주':[chart.title,chart.partCode&&chart.part,'STEP '+step,real?'실물':'화면 건반'].filter(Boolean).join(' / ');
+}
+function feedbackInfo(){
+ return [home?'곡 목록'+(lastSpot?' (최근: '+lastSpot+')':''):feedbackSpot(),
+  '저사양 모드 '+(effectivePerf==='lite'?'켜짐':'꺼짐')+(preference==='auto'?'(자동)':'(직접)'),
+  '화면 '+innerWidth+'x'+innerHeight+'@'+Math.round(devicePixelRatio*100)/100,
+  '코어 '+(navigator.hardwareConcurrency||'?')+' 메모리 '+(navigator.deviceMemory||'?'),navigator.userAgent].join(' | ');
+}
+document.querySelectorAll('.feedbackLink').forEach(a=>{
+ const form=a.href;
+ a.addEventListener('click',()=>{a.href=form+'?usp=pp_url&entry.2121811831='+encodeURIComponent(feedbackInfo())});
+});
 history.scrollRestoration='manual';
 window.addEventListener('hashchange',route);
 $('qrToggle').onclick=()=>{
