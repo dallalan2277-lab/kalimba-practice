@@ -32,7 +32,7 @@ nav{gap:6px;color:#e2e6fc}
 #helpBtn .ico{width:20px}
 main{position:relative;isolation:isolate;background:linear-gradient(#0e142d,#192149 44%,#48437c 77%,#141831);overflow:hidden}
 #scene{position:absolute;z-index:-1;inset:0;pointer-events:none;overflow:hidden;contain:strict}
-#scene>svg{width:100%;height:100%;position:absolute}
+#scene>svg,#scene>img{width:100%;height:100%;position:absolute}
 .stage{height:100%;display:grid;grid-template-columns:1fr min(49vw,680px) 1fr;grid-template-rows:minmax(0,1fr) clamp(52px,7.35dvh,78px);position:relative}
 .song,.stats{align-self:start;position:relative;z-index:1;margin-top:clamp(40px,8dvh,112px);text-shadow:0 2px 16px #11172b}
 .song{grid-column:1;grid-row:1;justify-self:start;padding-left:clamp(0px,1.3vw,24px)}
@@ -331,7 +331,7 @@ summary{cursor:pointer}
  .song,.stats{margin-top:22px}
 }
 @media(max-width:675px) and (orientation:portrait){
- #scene>svg{width:185%;left:-42.5%}
+ #scene>svg,#scene>img{width:185%;left:-42.5%}
 }
 @media(prefers-reduced-motion:reduce){
  button,.switch:after{transition:none}
@@ -1389,20 +1389,28 @@ let chart=songs[0],sheet=chart.notes,active=new Set(sheet.map(n=>n.number));
 const SM=window.KalimbaScoreModes;
 
 const perfKey="kalimbaGardenPerf_v1",perfSelect=$("perfMode");
-let preference="auto",effectivePerf="normal",slowSong=null;
+const slowKey="kalimbaGardenSlow_v1";
+let preference="auto",effectivePerf="normal",slowDevice=false;
 try{
  const savedMode=localStorage.getItem(perfKey);
  if(savedMode==="lite"||savedMode==="normal")preference=savedMode;
+ // 한 번 버벅인 기기는 이 탭을 닫을 때까지 곡을 바꾸거나 새로 고쳐도 가볍게 유지한다.
+ slowDevice=sessionStorage.getItem(slowKey)==="1";
 }catch{}
 perfSelect.value=preference;
 effectivePerf=preference==="auto"?devicePerf():preference;
 document.body.classList.toggle("perf-lite",effectivePerf==="lite");
+function setSlow(slow){
+ slowDevice=slow;
+ try{if(slow)sessionStorage.setItem(slowKey,"1");else sessionStorage.removeItem(slowKey)}catch{}
+}
 function devicePerf(){
+ if(slowDevice)return "lite";
  const mem=navigator.deviceMemory,cores=navigator.hardwareConcurrency;
  return (mem&&mem<=2)||(mem&&mem<=4&&cores&&cores<=4)||(cores&&cores<=2)?"lite":"normal";
 }
 function applyPerf(){
- const mode=preference==="auto"?(slowSong===chart.slug?"lite":devicePerf()):preference;
+ const mode=preference==="auto"?devicePerf():preference;
  if(mode===effectivePerf)return;
  effectivePerf=mode;
  document.body.classList.toggle("perf-lite",mode==="lite");
@@ -1411,7 +1419,8 @@ function applyPerf(){
 let sampleStart=0,previousFrame=0,frameCount=0,slowCount=0,slowWindows=0;
 function resetSample(){
  sampleStart=performance.now()+500;
- previousFrame=frameCount=slowCount=slowWindows=0;
+ // 멈춤·마디 반복으로 측정이 끊겨도 앞서 느렸던 구간 기록은 이어 간다.
+ previousFrame=frameCount=slowCount=0;
 }
 function sampleFrame(ts){
  if(preference!=="auto"||effectivePerf==="lite"||document.hidden||!ts||ts<sampleStart)return;
@@ -1421,11 +1430,13 @@ function sampleFrame(ts){
  if(ts-sampleStart<3000)return;
  slowWindows=slowCount>frameCount*.2?slowWindows+1:0;
  sampleStart=ts;frameCount=slowCount=0;
- if(slowWindows>=2){slowSong=chart.slug;applyPerf()}
+ if(slowWindows>=2){slowWindows=0;setSlow(true);applyPerf()}
 }
 perfSelect.onchange=()=>{
  preference=perfSelect.value;
  try{localStorage.setItem(perfKey,preference)}catch{}
+ // 직접 다시 고르면 기기 판단도 처음부터 한다.
+ slowWindows=0;setSlow(false);
  resetSample();applyPerf();
 };
 const icon=id=>'<svg class="ico" aria-hidden="true"><use href="#i-'+id+'"/></svg>';
@@ -2472,7 +2483,7 @@ function route(){
  $('qrToggle').hidden=false;
  document.title=(home?'':songs[sel].title+' · ')+'칼림바 정원';
  if(!home){
-  if(!$("stars").childElementCount)garden();
+  if($("stars")?.childElementCount===0)garden();
   fullKeys=true;
   SM?.applyRoute({home,free,stepParam:hash.get('step')});
   choose(sel);
@@ -2567,6 +2578,20 @@ function garden(){
   }
   for(let i=0;i<25;i++)deco("fireflies","gold",px(rand()*412),350+rand()*258,rand()+.4,0,"#fff",dir,rand()*.7+.3);
  }
+ flattenGarden();
+}
+// 움직이지 않는 배경 수백 조각을 브라우저가 매 프레임 다시 정리하지 않도록 같은 그림 한 장으로 바꾼다.
+// 그림으로 바꾸지 못하는 브라우저에서는 원래 SVG를 그대로 쓴다.
+function flattenGarden(){
+ try{
+  const svg=document.querySelector("#scene>svg"),copy=svg.cloneNode(true);
+  copy.prepend($("night").closest("defs").cloneNode(true));
+  // 빛무리 색은 페이지 글자색을 물려받으므로 떼어 낸 그림에도 같은 색을 준다.
+  copy.style.color=getComputedStyle($("light")).color;
+  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)],{type:"image/svg+xml"}));
+  const img=new Image();img.alt="";img.src=url;
+  img.decode().then(()=>svg.replaceWith(img),()=>URL.revokeObjectURL(url));
+ }catch{}
 }
 
 </script>

@@ -507,7 +507,9 @@
       if (!ctx) return;
       const view = state.status === "ready" ? Math.max(b, firstBeat - lookahead * 0.8) : visualBeat(b, state);
       if (state.status === "ready") vis = null;
-      const shift = judgeX - view * ppb;
+      // 고해상도 화면에서는 물리 픽셀에 맞춰 옮긴다. 타일을 보간 없이 복사해 그리기 비용이 절반이 된다.
+      // 1배 화면은 한 픽셀이 커서 움직임이 거칠어질 수 있으므로 원래 소수 위치를 쓴다.
+      const exact = judgeX - view * ppb, shift = dpr >= 1.5 ? Math.round(exact * dpr) / dpr : exact;
       lastShift = shift;
       const scaleY = viewH < SH ? viewH / SH : 1;
 
