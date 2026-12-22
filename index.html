@@ -637,8 +637,6 @@ body.home{background:radial-gradient(ellipse 64% 460px at 68% 75px,#353c7d99,tra
 .lessonBtns button,#nextLesson{border-radius:23px;min-height:40px;padding:8px 20px;font-size:15px;font-weight:900;background:#97f1de;color:#102137}
 .lessonBtns #lessonPreview{border:1px solid #8f9cbf;color:#f2f6ff;background:#233058}
 #lessonStatus{margin-top:8px;color:#ffdc8a;font-weight:900}
-#mixBtn{display:none}
-.timepiece #mixBtn{display:flex;background:#283859;color:#b2ffe7;border:1px solid #6c91a3;padding:7px 11px;font-size:14px;min-height:36px}
 .timepiece .layoutSwitch{flex-wrap:nowrap}
 .timepiece .eyebrow{display:none!important}
 #nextLesson{margin-top:12px;width:100%}
@@ -650,13 +648,11 @@ body.home{background:radial-gradient(ellipse 64% 460px at 68% 75px,#353c7d99,tra
 @media(max-width:820px){
  #stageHeading{font-size:20px}
  #stageText{max-width:28em;font-size:14px}
- .timepiece #mixBtn{padding:4px 7px;font-size:12px;min-height:29px}
  .timepiece .layoutSwitch{gap:2px}
  .lessonBtns button{padding:6px 12px;font-size:14px}
 }
 @media(max-width:420px){
  .timepiece .layoutSwitch button{font-size:11px;padding:4px 5px}
- .timepiece #mixBtn{font-size:11px;padding:4px}
  #stageHeading{font-size:18px;margin:6px 0}
  #stageText{font-size:14px;line-height:1.45}
  .lessonBtns{margin-top:8px}
@@ -670,7 +666,7 @@ body.home{background:radial-gradient(ellipse 64% 460px at 68% 75px,#353c7d99,tra
  .lessonBtns button{font-size:13px;min-height:30px;padding:5px 12px}
  #lessonStatus{margin-top:3px;font-size:12px}
 }
-@media(max-height:540px) and (orientation:landscape){.timepiece .layoutSwitch{display:flex}.timepiece #mixBtn{min-height:23px;padding:3px;font-size:11px}.timepiece .layoutSwitch button{font-size:11px;padding:2px 4px}}
+@media(max-height:540px) and (orientation:landscape){.timepiece .layoutSwitch{display:flex}.timepiece .layoutSwitch button{font-size:11px;padding:2px 4px}}
 @media(max-height:540px) and (max-width:740px) and (orientation:landscape){.timepiece .layoutSwitch #all,.timepiece .layoutSwitch #five{display:none}}
 .oct.double:after{margin-left:-.18em;box-shadow:.36em 0 currentColor}#mixer label[hidden]{display:none!important}
 #mixer .instrument{border-block:1px solid #445471;padding:4px 0 12px;margin-top:16px}
@@ -679,11 +675,13 @@ body.home{background:radial-gradient(ellipse 64% 460px at 68% 75px,#353c7d99,tra
 #mixer .instrument input{width:20px;height:20px;margin:0}
 #barRange:not([hidden]){display:flex;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 #barRange select,#perfMode{background:#16263e;color:white;border:1px solid #758ba5;border-radius:8px;font:inherit;padding:8px}
-#practiceStatus,#openPractice{font-weight:700;color:var(--aqua);padding:8px;border-radius:8px;background:#214251}
-#practiceStatus{font-size:13px;line-height:1.5;white-space:pre-line}
+#openPractice{font-weight:700;color:var(--aqua);padding:8px;border-radius:8px;background:#214251}
+/* 점수 자리에 놓는 상태 글. 누르면 연주 설정이 열린다 */
+#practiceStatus{font-size:13px;line-height:1.45;font-weight:700;color:#c9d3f0;white-space:pre-line;text-align:right;padding:4px 0;border-radius:6px}
+#practiceStatus:hover{color:var(--aqua)}
 body.noScore .stats>div,body.noScore .resultRows,.free #openPractice{display:none}
 body.real #mixer label:has(#fingerVolume){display:none}
-body.real #five,body.real #all{display:none}
+body.real .song .layoutSwitch:not(#stepSwitch){display:none}
 @media(max-width:675px){
  .allKeys .tine .n,.allKeys .note b{font-size:clamp(11px,3.4vw,16px)}
  .allKeys .tine .sol{font-size:clamp(10px,3vw,13px)}
@@ -697,6 +695,64 @@ body.real #five,body.real #all{display:none}
 .carouselSong .note.short span{display:none}
 
 #perfMode{grid-column:2/-1;min-width:0;width:100%}
+/* 빠르기·안내음: 재생 버튼 바로 양옆에 같은 모양으로 붙인다 */
+.controls{gap:clamp(14px,2.2vw,32px)}
+.speed{justify-self:end}
+#guide{justify-self:start}
+.stepper,#guide{height:54px;border:1px solid #536994;background:#1a2647;border-radius:16px;color:#eef1ff}
+.stepper{padding:0 5px;gap:2px}
+.stepper button{width:44px;height:44px;border-radius:12px;background:#2a3a63;color:var(--aqua)}
+.stepper button:hover{background-color:#36497a!important}
+.stepper button:disabled{background:none;color:#7f8bb0}
+.tempoBox{display:grid;justify-items:center;min-width:92px}
+.tempoBox .cap{display:block;font:700 12px/1.2 var(--face);color:#bcc8e4}
+.tempoBox output{min-width:0;font-size:19px;line-height:1.2}
+#guide{padding:0 14px;gap:9px}
+#guide[aria-checked=true]{background:#214251;border-color:#8affdf55;color:var(--aqua)}
+@media(max-width:675px) and (min-height:541px){
+ .controls{gap:7px 10px}
+ .speed,#guide{justify-self:stretch}
+ .stepper,#guide{height:44px;border-radius:14px}
+ .stepper{flex:1;justify-content:space-between;padding:0 3px}
+ .stepper button{width:42px;height:36px}
+ .tempoBox{min-width:0}
+ .tempoBox .cap{font-size:11px;line-height:1.1}
+ .tempoBox output{font-size:16px;line-height:1.1}
+ #guide{justify-content:space-between}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .controls{gap:12px}
+ .stepper,#guide{height:38px;min-height:0;border-radius:12px}
+ .stepper{padding:0 2px;border:1px solid #536994;background:#1a2647}
+ .stepper button{width:36px;height:32px;border-radius:9px}
+ .tempoBox{min-width:68px}
+ .tempoBox .cap{font-size:10px;line-height:1}
+ .tempoBox output{font-size:15px;line-height:1.1}
+ #guide{padding:0 10px}
+}
+
+/* 가볍게·연주 설정: 곡·STEP·연주 방식이 바뀌어도 늘 위쪽 막대의 같은 자리 */
+#liteBtn,#mixBtn{display:none;min-height:38px;padding:0 13px;border-radius:12px;border:1px solid #536994;font-size:14px;font-weight:800;color:#e2e6fc;white-space:nowrap}
+.timepiece:not(.home) #liteBtn,.timepiece:not(.home) #mixBtn{display:flex}
+#mixBtn span{white-space:pre;margin-right:-8px}
+#liteBtn:hover,#mixBtn:hover{background:#243052}
+#liteBtn[aria-pressed=true]{color:var(--aqua);background:#214251;border-color:#8affdf55}
+@media(max-width:820px){.timepiece nav{gap:4px}}
+@media(max-width:675px) and (min-height:541px){
+ .timepiece header .wrap{width:calc(100% - 20px)}
+ .timepiece nav{gap:3px}
+ .timepiece #helpBtn,.timepiece #sound{width:36px}
+ #liteBtn,#mixBtn{min-height:36px;padding:0 7px;font-size:12px}
+ #mixBtn span{display:none}
+ #stepSwitch .lbl{padding:0 1px 0 4px}
+ #clockPart{flex:1 1 0;width:0;min-width:0;max-width:170px;margin-right:6px;text-overflow:ellipsis}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .timepiece header .wrap{width:auto}
+ #liteBtn,#mixBtn{min-height:34px;padding:0 7px;font-size:12px}
+ #mixBtn span{display:none}
+ .timepiece .song,.timepiece.expanded .song{margin-left:202px}
+}
 body.perf-lite .wood:before{content:none;background:none;mix-blend-mode:normal}
 body.perf-lite .note{box-shadow:inset 0 -3px #18194424}
 body.perf-lite .note.touching{filter:none;border-color:white;box-shadow:inset 0 0 0 2px white}
@@ -705,6 +761,11 @@ body.perf-lite .tine.lit,body.perf-lite .tine:active{box-shadow:0 2px 0 #8c7b74,
 body.perf-lite .tine.cue:not(.lit){box-shadow:inset 0 -7px var(--tone),0 4px 0 #888,0 0 6px var(--tone)}
 body.perf-lite .lane:after,body.perf-lite .target.ping:after,body.perf-lite .target.pingAlt:after{display:none}
 body.perf-lite dialog::backdrop{backdrop-filter:none}
+body.perf-lite #feedback:is(.pop,.popAlt){animation-name:fadeLite}
+body.perf-lite #feedback.popAlt{animation-name:fadeLiteAlt}
+body.perf-lite #feedback{will-change:opacity}
+@keyframes fadeLite{0%,80%{opacity:1}100%{opacity:0}}
+@keyframes fadeLiteAlt{0%,80%{opacity:1}100%{opacity:0}}
 body.perf-lite #backPlants :nth-child(even),body.perf-lite #fireflies :nth-child(even){display:none}
 body.perf-lite .lanes,body.perf-lite #notes,body.perf-lite #beats{mask-image:none}
 </style>
@@ -771,6 +832,7 @@ body.perf-lite .lanes,body.perf-lite #notes,body.perf-lite #beats{mask-image:non
 <header><div class="wrap">
  <div class="wordmark"><svg aria-hidden="true" viewBox="0 0 48 44"><use href="#mark"/></svg>칼림바 정원</div>
  <button id="backHall" aria-label="곡 목록" hidden></button><select id="clockPart" aria-label="연습 단계 선택" hidden></select><nav aria-label="도움말과 화면 설정">
+  <button id="liteBtn" aria-pressed="false">가볍게</button><button id="mixBtn" aria-haspopup="dialog"><span>연주 </span>설정</button>
   <button id="helpBtn" aria-haspopup="dialog"><i data-icon="help"></i><span>연주 방법</span></button>
   <span class="divider"></span>
   <button class="iconBtn" id="sound" title="소리 끄기" aria-label="소리 끄기"><i data-icon="sound"></i></button>
@@ -835,7 +897,7 @@ body.perf-lite .lanes,body.perf-lite #notes,body.perf-lite #beats{mask-image:non
   <section class="song" aria-label="연습곡">
    <div class="songName"><div class="eyebrow"><i data-icon="note"></i><span id="origin"></span></div><h1><button id="pick" aria-haspopup="dialog" title="연습곡 바꾸기"><span id="title"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h1></div>
    <div class="layoutSwitch" role="group" aria-label="건반 배치">
-    <button id="five" aria-pressed="true">5음 확대</button><button id="all" aria-pressed="false">17음 전체</button><button id="mixBtn" aria-haspopup="dialog">연주 설정</button>
+    <button id="five" aria-pressed="true">5음 확대</button><button id="all" aria-pressed="false">17음 전체</button>
    </div>
   </section>
   <section class="stats" aria-label="연주 기록">
@@ -868,7 +930,7 @@ body.perf-lite .lanes,body.perf-lite #notes,body.perf-lite #beats{mask-image:non
  <div class="wrap transport">
   <div class="time"><span id="now">0:00</span><div class="track" role="progressbar" aria-label="곡 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="elapsed"></div></div><span id="duration">0:43</span></div>
   <div class="controls">
-   <div class="speed"><span class="cap">빠르기</span><div class="stepper"><button id="slower" aria-label="15박 느리게" title="느리게"><i data-icon="down"></i></button><output id="tempo">90 <small>BPM</small></output><button id="faster" aria-label="15박 빠르게" title="빠르게"><i data-icon="up"></i></button></div></div>
+   <div class="speed"><div class="stepper"><button id="slower" aria-label="15박 느리게" title="느리게"><i data-icon="down"></i></button><div class="tempoBox"><span class="cap">빠르기</span><output id="tempo">90 <small>BPM</small></output></div><button id="faster" aria-label="15박 빠르게" title="빠르게"><i data-icon="up"></i></button></div></div>
    <div class="center">
     <button id="reset" class="round" title="처음부터 (R)" aria-label="처음부터"><i data-icon="reset"></i></button>
     <button id="start" class="primary"><i data-icon="play"></i><span>연주 시작</span></button>
@@ -1399,7 +1461,13 @@ try{
 }catch{}
 perfSelect.value=preference;
 effectivePerf=preference==="auto"?devicePerf():preference;
-document.body.classList.toggle("perf-lite",effectivePerf==="lite");
+function showPerf(){
+ const lite=effectivePerf==="lite",btn=$("liteBtn");
+ document.body.classList.toggle("perf-lite",lite);
+ btn.setAttribute("aria-pressed",lite);
+ btn.title=lite?"가볍게 켜짐 · 누르면 원래 화면 효과로 돌아가요":"화면이 버벅이면 눌러 보세요";
+}
+showPerf();
 function setSlow(slow){
  slowDevice=slow;
  try{if(slow)sessionStorage.setItem(slowKey,"1");else sessionStorage.removeItem(slowKey)}catch{}
@@ -1412,8 +1480,7 @@ function devicePerf(){
 function applyPerf(){
  const mode=preference==="auto"?devicePerf():preference;
  if(mode===effectivePerf)return;
- effectivePerf=mode;
- document.body.classList.toggle("perf-lite",mode==="lite");
+ effectivePerf=mode;showPerf();
  SM?.setPerfMode?.(mode);
 }
 let sampleStart=0,previousFrame=0,frameCount=0,slowCount=0,slowWindows=0;
@@ -1430,14 +1497,29 @@ function sampleFrame(ts){
  if(ts-sampleStart<3000)return;
  slowWindows=slowCount>frameCount*.2?slowWindows+1:0;
  sampleStart=ts;frameCount=slowCount=0;
- if(slowWindows>=2){slowWindows=0;setSlow(true);applyPerf()}
+ if(slowWindows>=2){slowWindows=0;setSlow(true);applyPerf();perfNote("화면이 버벅여서 가볍게 바꿨어요.")}
 }
-perfSelect.onchange=()=>{
- preference=perfSelect.value;
+// 단계가 있는 곡에서는 #hint가 숨으므로 단계 이름 자리에 잠깐 알린다.
+let perfNoteTask=0,perfNoteText="",stageLabel="";
+function perfNote(text){
+ const el=$("clockLabel");
+ clearTimeout(perfNoteTask);
+ if(el.textContent!==perfNoteText||!perfNoteText)stageLabel=el.textContent;
+ el.textContent=perfNoteText=text;
+ perfNoteTask=setTimeout(()=>{if(el.textContent===perfNoteText)el.textContent=stageLabel;perfNoteText=""},5000);
+}
+function choosePerf(mode){
+ preference=perfSelect.value=mode;
  try{localStorage.setItem(perfKey,preference)}catch{}
  // 직접 다시 고르면 기기 판단도 처음부터 한다.
  slowWindows=0;setSlow(false);
  resetSample();applyPerf();
+}
+perfSelect.onchange=()=>choosePerf(perfSelect.value);
+$("liteBtn").onclick=()=>{
+ // 직접 켠 것을 끄면 자동으로 돌아가고, 자동으로 켜진 것을 끄면 다시 켜지지 않게 기본으로 고정한다.
+ choosePerf(effectivePerf!=="lite"?"lite":preference==="lite"?"auto":"normal");
+ perfNote(effectivePerf==="lite"?"가볍게 바꿨어요. 음표와 소리는 그대로예요.":"원래 화면 효과로 돌아왔어요.");
 };
 const icon=id=>'<svg class="ico" aria-hidden="true"><use href="#i-'+id+'"/></svg>';
 document.querySelectorAll("i[data-icon]").forEach(i=>i.innerHTML=icon(i.dataset.icon));
@@ -1484,13 +1566,18 @@ const scoring=()=>!real&&!segment;
 const readyBeat=()=>segment ? segment.start-segment.count : -(chart.countIn||4);
 const endBeat=()=>segment?.end??chart.beats;
 const barName=m=>m.number ? m.number+"마디" : "못갖춘마디";
+// 좁은 화면에서는 앞말을 숨긴다(CSS #mixBtn span)
+function mixLabel(lead,word){
+ const span=document.createElement("span");span.textContent=lead;
+ $("mixBtn").replaceChildren(span,word);
+}
 function updatePractice(){
  document.body.classList.toggle("noScore",!scoring());
  document.body.classList.toggle("real",real);
  $("practiceStatus").hidden=scoring();
- $("practiceStatus").textContent=[real?"실물 연주":"",segment?.label].filter(Boolean).join("\n");
+ $("practiceStatus").textContent=[real?"실물 칼림바":"",segment?.label,"채점 없음"].filter(Boolean).slice(0,2).join("\n");
  $("guide").setAttribute("aria-checked",guide);
- $("mixBtn").textContent="연주 설정";
+ mixLabel("연주 ","설정");
  $("loop").setAttribute("aria-pressed",!!segment||looping);
  $("loop").title=segment?"마디 반복 끄기":looping?"곡 반복 끄기":"곡 반복 켜기";
  $("loop").setAttribute("aria-label",segment?"마디 반복 끄기":"곡 반복");
@@ -1522,6 +1609,7 @@ function changePractice(e){
  }
  $("barRange").hidden=$("rangeInfo").hidden=!segment;
  updatePractice();reset();
+ SM?.resize(true); // 점수·건반 배치 버튼이 드나들면 STEP 칸 자리도 다시 정한다
 }
 for(const id of ["real","sectionLoop","barFrom","barTo"])$(id).onchange=changePractice;
 $("practiceStatus").onclick=()=>$("mixBtn").click();
@@ -1549,7 +1637,7 @@ function choose(index){
  $("total").textContent=sheet.length;
  document.querySelector(".legend").innerHTML=tines.filter(n=>active.has(n)).map(n=>'<span style="--tone:'+color(n)+'">'+(ix(n)+1)+(n>14?'″':n>7?'′':'')+' '+names[ix(n)]+'<b>'+keyChar(n)+'</b></span>').join('');
  $("sourceInfo").innerHTML=chart.title+' · <a href="'+chart.source+'" target="_blank" rel="noopener noreferrer">'+chart.part+' 영상 ↗</a><br>영상의 선율과 박자를 연습용으로 정리했어요. 시작 빠르기는 '+chart.bpm+' BPM이에요.'+(chart.sourceBpm&&chart.bpm!==chart.sourceBpm?' 영상의 빠르기는 약 '+chart.sourceBpm+' BPM이에요.':'')+'  '+active.size+'개 건반으로 '+sheet.length+'음을 튕겨요. 안내음은 이 기기에서 만들어요.';
- cancelAnimationFrame(raf);status="ready";baseBeat=-4;
+ stopFrames();status="ready";baseBeat=-4;
  layout();rate(0);reset();applyLength(amount,false,true);
  SM?.loadSong(chart,sheet,songs[index].notes);
  fillBars();
@@ -1744,7 +1832,7 @@ function alignTrack(b,force=false){
  if(deck.paused&&!deck.ended){
   const targetDeck=deck;
   deck.play().catch(err=>{
-   if(err.name!=="AbortError"&&deck===targetDeck){failedMR=true;$("mixBtn").textContent="반주 재시도"}
+   if(err.name!=="AbortError"&&deck===targetDeck){failedMR=true;mixLabel("반주 ","재시도")}
   })
  }
 }
@@ -1799,7 +1887,7 @@ $('nextLesson').onclick=()=>{
  $('result').close();if(p)location.hash='song='+chart.slug+'&part='+p.code;
 };
 $('mixBtn').onclick=()=>{
- if(failedMR){failedMR=false;$('mixBtn').textContent='연주 설정';introAudio()}
+ if(failedMR){failedMR=false;mixLabel("연주 ","설정");introAudio()}
  cancelDemo();pause();$('mixer').showModal()
 };
 for(const name of Object.keys(levels)){
@@ -2129,26 +2217,50 @@ function measure(force=false){
  SM?.resize();draw(current());
 }
 let lastSecond=-1,lastPercent=-1,lastElapsed=-1;
+const canGlide=typeof Element.prototype.animate==="function";
+const GLIDE_MS=10000;
+// 연주 중 낙하는 브라우저 합성기에 등속 이동으로 맡긴다. 건반을 두드려 화면 계산이 밀려도 음표는 고르게 내려온다.
+// 반주 시계의 잔 떨림은 따라가지 않고, 평균 어긋남이 12ms를 넘거나 위치가 60ms 넘게 뛰면 다시 맞춘다.
+function moveTrack(track,y){
+ if(status!=="playing"||!canGlide){
+  if(track.glide){track.glide.run.cancel();track.glide=null;track.lastY=NaN}
+  if(track.lastY!==y){track.lastY=y;track.style.transform="translate3d(0,"+y+"px,0)"}
+  return;
+ }
+ const t=performance.now(),speed=spacing/secPerBeat()/1000,g=track.glide;
+ if(g&&g.speed===speed&&g.origin===track.origin){
+  const err=(y-g.y)/speed-(t-g.t);
+  // 살피는 간격이 달라도 같은 시간 안에 따라잡는다.
+  g.err+=(err-g.err)*Math.min(1,(t-g.seen)/120);g.seen=t;
+  if(Math.abs(err)<60){
+   if(Math.abs(g.err)<12&&t-g.t<GLIDE_MS-2000)return;
+   y=g.y+(t-g.t+g.err)*speed;
+  }
+ }
+ const run=track.animate([{transform:"translate3d(0,"+y+"px,0)"},{transform:"translate3d(0,"+(y+speed*GLIDE_MS)+"px,0)"}],{duration:GLIDE_MS,fill:"both"});
+ run.startTime=t;
+ g?.run.cancel();
+ track.glide={run,y,t,seen:t,speed,origin:track.origin,err:0};
+}
 function draw(b,ts){
  updateClock(b);
  const tick=status==="ready"?(segment?.start||0)-Math.min(1.13,lead*.21):b;
  if(!SM||SM.step===1){
   if(noteTrack){
    const start=firstNote(Math.max(segment?.start??-Infinity,tick-windowInBeats()));
-   const limit=tick+lead+.01,end=segment?.end??Infinity;
+   const limit=tick+lead+(status==="playing"?.4/secPerBeat():.01),end=segment?.end??Infinity;
    let stop=start;
    while(stop<sheet.length&&sheet[stop].beat<=limit&&sheet[stop].beat<end)stop++;
    for(const i of activeNotes.keys()){
     if(i<start||i>=stop||outcomes[i])hideNote(i);
    }
-   if(!activeNotes.size||Math.abs(tick-noteOrigin)>24){
+   if(Math.abs(tick-noteOrigin)>(activeNotes.size?24:4)){
     noteOrigin=tick;
     for(const [i,node] of activeNotes){
      node.el.style.transform="translate3d(0,"+(-(sheet[i].beat-noteOrigin)*spacing)+"px,0)";
     }
    }
-   const ny=(tick-noteOrigin)*spacing;
-   if(noteTrack.lastY!==ny){noteTrack.lastY=ny;noteTrack.style.transform="translate3d(0,"+ny+"px,0)"}
+   noteTrack.origin=noteOrigin;moveTrack(noteTrack,(tick-noteOrigin)*spacing);
    for(let i=start;i<stop;i++){
     if(outcomes[i])continue;
     const node=activeNotes.get(i)||bindNote(i),touch=sheet[i].beat-tick<=0;
@@ -2161,21 +2273,27 @@ function draw(b,ts){
     if(Number.isNaN(lastBeatLow)||Math.abs(tick-beatOrigin)>24)beatOrigin=tick;
     lastBeatLow=low;
     for(let i=0;i<lines.length;i++){
-     const el=lines[i],y=-(pulseBeat(low+i)-beatOrigin)*spacing,strong=isDownbeat(low+i);
+     const count=lines.length,el=lines[((low+i)%count+count)%count],y=-(pulseBeat(low+i)-beatOrigin)*spacing,strong=isDownbeat(low+i);
      if(el.lastY!==y){el.lastY=y;el.style.transform="translate3d(0,"+y+"px,0)"}
      if(el.lastStrong!==strong){el.lastStrong=strong;el.classList.toggle("strong",strong)}
     }
    }
-   const by=(tick-beatOrigin)*spacing;
-   if(beatTrack.lastY!==by){beatTrack.lastY=by;beatTrack.style.transform="translate3d(0,"+by+"px,0)"}
+   beatTrack.origin=beatOrigin;moveTrack(beatTrack,(tick-beatOrigin)*spacing);
   }
  }else SM.draw(segment?Math.max(segment.start,b):b,outcomes,status,guide,secPerBeat(),ts,outcomesVer);
  const fraction=Math.min(1,Math.max(0,b/chart.beats)),pct=Math.floor(fraction*100);
- const elapsed=Math.round(fraction*2000);
- if(elapsed!==lastElapsed){lastElapsed=elapsed;$("elapsed").style.transform="scaleX("+elapsed/2000+")"}
+ const steps=effectivePerf==="lite"?400:2000,elapsed=Math.round(fraction*steps);
+ if(elapsed!==lastElapsed){lastElapsed=elapsed;$("elapsed").style.transform="scaleX("+elapsed/steps+")"}
  if(pct!==lastPercent){$("elapsed").parentNode.setAttribute("aria-valuenow",pct);lastPercent=pct}
  const sec=fraction===1?Math.ceil(chart.beats*secPerBeat()):Math.floor(fraction*chart.beats*secPerBeat());
  if(sec!==lastSecond){$("now").textContent=timeLabel(sec);lastSecond=sec}
+}
+let frameTimer=0;
+function stopFrames(){cancelAnimationFrame(raf);clearTimeout(frameTimer)}
+// 가볍게 모드의 STEP 1은 이동을 합성기가 맡으므로 건반 불빛·채점만 초당 30번 살핀다. 나머지는 화면마다 그린다.
+function nextFrame(){
+ if(effectivePerf==="lite"&&noteTrack?.glide&&status==="playing")frameTimer=setTimeout(frame,33);
+ else raf=requestAnimationFrame(frame);
 }
 function frame(ts){
  if(status!=="playing")return;
@@ -2191,7 +2309,7 @@ function frame(ts){
   draw(b,ts);
   const left=Math.max(0,Math.ceil(segment.start-b));
   if(announced!==left){announced=left;$("count").textContent=left||"";if(left)blink($("count"),"pop")}
-  raf=requestAnimationFrame(frame);return;
+  nextFrame();return;
  }
  const j=b<0&&chart.countIn?Math.floor(b-(chart.barOffset||0)):Math.floor(b);
  if(announced!==j){
@@ -2202,7 +2320,7 @@ function frame(ts){
    $("count").textContent="";
   }
  }
- draw(b,ts);raf=requestAnimationFrame(frame);
+ draw(b,ts);nextFrame();
 }
 function state(newStatus){
  if(chart.slug==='carousel'&&newStatus!=='playing')for(const {btn} of keyMap.values())btn.classList.remove('cue');
@@ -2214,7 +2332,7 @@ function state(newStatus){
 }
 function reset(){
  stopScheduler();cancelDemo();stopBacking();livePart=-1;visibleLesson="";
- cancelAnimationFrame(raf);silence();baseBeat=readyBeat();
+ stopFrames();silence();baseBeat=readyBeat();
  correct=perfect=combo=best=review=0;announced=-5;outcomes.fill(0);outcomesVer++;score();
  state("ready");draw(baseBeat);SM?.restart();
 }
@@ -2232,7 +2350,7 @@ function run(){
 function pause(){
  stopScheduler();cancelDemo();
  if(status!=="playing"){stopBacking();return}
- baseBeat=Math.max(readyBeat(),current());stopBacking();cancelAnimationFrame(raf);silence();
+ baseBeat=Math.max(readyBeat(),current());stopBacking();stopFrames();silence();
  state("paused");draw(baseBeat);
 }
 function toggle(){if(status==="playing")pause();else run()}
