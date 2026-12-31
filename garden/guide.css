@@ -1,0 +1,15 @@
+@import "./intro/style.css";
+body{min-height:100svh;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(72,67,124,.34),transparent 65%),var(--night);color:var(--ivory)}
+.guide{max-width:44rem;margin:0 auto;text-align:left;padding:clamp(32px,6vw,68px) clamp(20px,5vw,44px) 72px}
+.guide>a:first-child{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:700;color:var(--mint);text-decoration:underline;text-underline-offset:4px;margin-bottom:14px}
+.guide h1{font-size:clamp(2rem,4.4vw,2.85rem);font-weight:800;letter-spacing:-.04em;line-height:1.15;margin:0 0 18px}
+.guide h2{margin:2.1rem 0 .55rem;font-size:1.22rem;font-weight:800;color:#eef3ff;letter-spacing:-.025em}
+.guide p{margin:0;color:#dce2f7;line-height:1.72;font-size:15.5px}
+.guide-links{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:2rem;padding-top:1.5rem;border-top:1px solid rgba(164,183,240,.22)}
+.guide a:not(.enter){display:inline-flex;align-items:center;min-height:44px;color:var(--mint);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.guide a:not(.enter):hover{color:#b9ffea}
+.guide .enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:28px;background:var(--mint);color:#0b2430;font-weight:800;font-size:15.5px;text-decoration:none;box-shadow:0 3px 0 #3f8483}
+.guide .enter:hover{background:#b4ffe9}
+.not-found{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.not-found img{border-radius:22px;margin-bottom:22px;box-shadow:0 12px 32px rgba(4,8,24,.45)}
+.not-found p{max-width:30em}

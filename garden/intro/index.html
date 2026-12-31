@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>칼림바 정원</title>
+<link rel="stylesheet" href="./style.css"><script type="module" src="./main.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 바로가기</a>
+<svg width="0" height="0" aria-hidden="true" focusable="false" class="symbols"><defs>
+<symbol id="mark" viewBox="0 0 48 44">
+<path fill="#86f1de" d="M22.8 25C13 24 2 16 2 5 2-1 17 4 21 15Q23 20 22.8 25"/>
+<path fill="#a4abff" d="M25.2 25C35 24 46 16 46 5 46-1 31 4 27 15Q25 20 25.2 25"/>
+<path fill="#65d7ea" d="M22.5 27Q7 20 7 32C7 43 20 40 22.5 27"/>
+<path fill="#ddabff" d="M25.5 27Q41 20 41 32C41 43 28 40 25.5 27"/>
+<path d="M24 10v4m-2-2h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+</symbol></defs></svg>
+<header class="site-header">
+<a class="brand" href="#first"><svg width="34" height="34" aria-hidden="true"><use href="#mark"/></svg><span>칼림바 정원</span></a>
+<nav class="act-nav" aria-label="정원 둘러보기"><a href="#inside">악기 속으로</a><a href="#steps">악보 읽기</a><a href="#songs">곡 정원</a></nav>
+<div class="header-actions"><label class="mode-control" for="perf"><span>화면</span><select id="perf" aria-label="화면 표현 모드"><option value="auto">자동</option><option value="full">일반</option><option value="low">저사양</option><option value="still">정지 화면</option></select></label><a class="top-enter" href="/play/">연습실 들어가기 <span aria-hidden="true">↗</span></a></div>
+</header>
+<main id="main">
+<section class="act act-first" id="first" aria-labelledby="hero-title" data-guided="true">
+<div class="hero-copy">
+<h1 id="hero-title">한 음씩<br><em>피어나는</em> 정원</h1>
+<p class="lede">가운데 가장 긴 건반을 튕겨 보세요.<br> 맑은 도 소리에 첫 밤꽃이 열려요.</p>
+<div class="hero-actions"><a class="button primary enter" href="/play/">연습실 들어가기 <span aria-hidden="true">↗</span></a><a class="button subtle" href="/play/#song=free">자유 연주 <span aria-hidden="true">→</span></a></div></div>
+<div class="stage-wrap"><div id="stage"><div id="instrument" role="region" aria-label="17건반 칼림바"></div></div>
+<p class="stage-caption"><span>17건반 · 다장조</span> <span id="note-readout" data-last-note="">금빛 건반에서 시작</span></p></div>
+<div class="first-guide"><div class="guide-head"><h2>작은 별</h2><span class="guide-sub">첫 선율</span><span id="guide-counter">0 / 14</span></div>
+<p class="guide-hint" id="guide-hint" aria-live="polite">금빛 건반을 따라 튕겨 보세요. 다른 음을 쳐도 괜찮아요.</p>
+<div id="ribbon" class="ribbon" data-progress="0" aria-label="작은 별 숫자 악보">1 1 5 5 6 6 5 — 4 4 3 3 2 2 1</div>
+<span id="bloom-counter" class="garden-count">아직 잠든 밤꽃</span><div class="garden-trace" id="garden-trace" aria-hidden="true" data-total="0"></div>
+<div class="guide-tools"><button id="guide-toggle" type="button" aria-pressed="true">음 안내 켜짐</button><button type="button" id="reset-guide">처음부터</button><a hidden id="guide-result" href="/play/#song=twinkle">작은 별 이어서 연습하기 <span aria-hidden="true">↗</span></a></div>
+<p class="sr-only" id="announcer" role="status" aria-live="polite"></p></div>
+<noscript><p>이 페이지의 악기를 연주하려면 자바스크립트를 켜 주세요. 위의 링크로 연습실을 열 수 있어요.</p></noscript>
+</section>
+<section class="act act-inside" id="inside" aria-labelledby="inside-title">
+<div class="section-heading"><h2 id="inside-title">작은 쇠혀가<br><em>나무를 울려요.</em></h2><p>어디에서 소리가 시작해 어디로 퍼질까요?</p></div>
+<div class="anatomy-layout"><figure class="anatomy-plate" data-part="tines">
+<div class="anatomy-stage">
+<img class="anatomy-img is-macro" id="anatomy-macro" src="./assets/kalimba-macro.webp" width="840" height="630" loading="lazy" alt="스프링강 17건반과 은빛 받침대, 황동 나사 고정부를 가까이에서 본 칼림바">
+<img class="anatomy-img is-angle" id="anatomy-angle" src="./assets/kalimba-angle.webp" width="840" height="630" loading="lazy" alt="마호가니 원목 몸통과 원형 상감 울림구멍이 보이는 17키 칼림바 사선 모습">
+<button type="button" class="pin pin-tines" data-part-pin="tines" aria-label="금속 건반 살펴보기"><span>금속 건반</span></button>
+<button type="button" class="pin pin-bridge" data-part-pin="bridge" aria-label="받침대 살펴보기"><span>받침대</span></button>
+<button type="button" class="pin pin-hole" data-part-pin="hole" aria-label="울림구멍 살펴보기"><span>울림구멍</span></button>
+</div>
+<figcaption>17음 C조 마호가니 칼림바 <span aria-hidden="true">/</span> <span id="part-caption">스프링강 건반 확대</span></figcaption></figure>
+<div class="part-panel"><div class="part-tabs" aria-label="악기 부분 고르기" role="group"><button type="button" data-part="tines" aria-pressed="true">금속 건반</button><button type="button" data-part="bridge" aria-pressed="false">받침대</button><button type="button" data-part="hole" aria-pressed="false">울림구멍</button></div>
+<p id="part-copy">건반 끝을 튕기면 금속이 떨려요. 가운데 긴 건반은 낮은 도, 가장자리의 짧은 건반은 높은 음을 내요.</p></div></div>
+<div class="keybed-panel"><p class="keybed-instruction">가운데 도와 양 끝의 높은 음을 번갈아 들어 보세요. 점이 하나 늘면 한 옥타브 높아져요.</p><div class="register-keys mini-keybed" data-bed="inside" aria-label="악기 구조 탐색용 17건반" role="group"></div></div>
+</section>
+<section class="act act-steps" id="steps" aria-labelledby="steps-title">
+<div class="section-heading"><h2 id="steps-title">같은 네 음,<br><em>세 가지 악보.</em></h2><p>도·미·레·도를 세 가지 방식으로 읽고, 아래 건반으로 직접 연주해 보세요.</p></div>
+<div class="step-tabs" role="group" aria-label="악보 단계 고르기"><button type="button" data-step-target="1" aria-pressed="true"><small>STEP 1</small><b>리듬 익히기</b></button><button type="button" data-step-target="2" aria-pressed="false"><small>STEP 2</small><b>오선과 숫자 함께 읽기</b></button><button type="button" data-step-target="3" aria-pressed="false"><small>STEP 3</small><b>미리 읽고 혼자 연주</b></button></div>
+<div class="step-preview" id="step-preview" data-step="1"><p id="step-copy"></p><div class="notation-preview" id="notation" aria-hidden="true"></div>
+<div class="mini-keybed" data-bed="steps" aria-label="악보 미리보기용 17건반" role="group"></div><div class="step-footer"><output id="step-feedback" aria-live="polite"></output><a id="step-entry" href="/play/#song=twinkle">이 단계로 작은 별 연습하기 ↗</a></div></div>
+</section>
+<section class="act act-songs" id="songs" aria-labelledby="songs-title">
+<div class="section-heading"><h2 id="songs-title">오늘은 어떤 곡을<br><em>피워 볼까요?</em></h2><p>연주할 곡을 고르면 그 곡의 첫 악보가 열려요.</p></div>
+<div class="free-entry"><div><h3>먼저 내 멜로디로</h3><p>악보 없이 17개 건반을 마음껏 튕기며 칼림바 소리를 즐겨 보세요.</p></div><a class="button primary" href="/play/#song=free">자유 연주 열기 <span aria-hidden="true">↗</span></a></div>
+<div class="catalog-tools" role="group" aria-label="곡 난이도"><button type="button" data-level-filter="0" aria-pressed="true">전체 16</button><button type="button" data-level-filter="1" aria-pressed="false">첫걸음 4</button><button type="button" data-level-filter="2" aria-pressed="false">한 걸음 더 3</button><button type="button" data-level-filter="3" aria-pressed="false">도전 9</button></div><p class="sr-only" id="catalog-count" role="status">16곡</p>
+<ol class="song-list" id="songs-list"><li data-level="1"><a href="/play/#song=nabiya"><span class="song-number" aria-hidden="true">01</span><span class="song-title">나비야</span><span class="song-meta">5개 건반 · 0:43</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="1"><a href="/play/#song=airplane"><span class="song-number" aria-hidden="true">02</span><span class="song-title">비행기</span><span class="song-meta">4개 건반 · 0:20</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="1"><a href="/play/#song=twinkle"><span class="song-number" aria-hidden="true">03</span><span class="song-title">작은 별</span><span class="song-meta">6개 건반 · 0:32</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="1"><a href="/play/#song=london-bridge"><span class="song-number" aria-hidden="true">04</span><span class="song-title">런던 다리</span><span class="song-meta">6개 건반 · 0:21</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="2"><a href="/play/#song=old-macdonald"><span class="song-number" aria-hidden="true">05</span><span class="song-title">할아버지의 농장</span><span class="song-meta">5개 건반 · 0:18</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="2"><a href="/play/#song=ode-to-joy"><span class="song-number" aria-hidden="true">06</span><span class="song-title">환희의 송가</span><span class="song-meta">6개 건반 · 0:43</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="2"><a href="/play/#song=edelweiss"><span class="song-number" aria-hidden="true">07</span><span class="song-title">에델바이스</span><span class="song-meta">7개 건반 · 1:09</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=grandfather-clock"><span class="song-number" aria-hidden="true">08</span><span class="song-title">할아버지의 낡은 시계</span><span class="song-meta">12개 건반 · 2:56</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=canon-in-d"><span class="song-number" aria-hidden="true">09</span><span class="song-title">캐논</span><span class="song-meta">15개 건반 · 4:02</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=greensleeves"><span class="song-number" aria-hidden="true">10</span><span class="song-title">그린슬리브스</span><span class="song-meta">10개 건반 · 0:36</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=carousel"><span class="song-number" aria-hidden="true">11</span><span class="song-title">인생의 회전목마</span><span class="song-meta">16개 건반 · 3:13</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=ocean"><span class="song-number" aria-hidden="true">12</span><span class="song-title">바다가 보이는 마을</span><span class="song-meta">17개 건반 · 3:21</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=always"><span class="song-number" aria-hidden="true">13</span><span class="song-title">언제나 몇 번이라도</span><span class="song-meta">12개 건반 · 2:37</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=bamyanggang"><span class="song-number" aria-hidden="true">14</span><span class="song-title">밤양갱</span><span class="song-meta">8개 건반 · 1:13</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=dream-adult"><span class="song-number" aria-hidden="true">15</span><span class="song-title">꿈꾸던 어른이 되었나요?</span><span class="song-meta">17개 건반 · 1:40</span><span class="song-arrow" aria-hidden="true">↗</span></a></li>
+<li data-level="3"><a href="/play/#song=hitorigotsu"><span class="song-number" aria-hidden="true">16</span><span class="song-title">혼잣말</span><span class="song-meta">10개 건반 · 1:28</span><span class="song-arrow" aria-hidden="true">↗</span></a></li></ol></section>
+</main><footer class="site-footer"><span>칼림바 정원</span><a href="/info/">이용 안내</a><a href="#first">처음으로 ↑</a></footer>
+</body></html>

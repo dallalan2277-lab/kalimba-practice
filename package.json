@@ -1,0 +1,17 @@
+{
+  "name": "kalimba-garden",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node tests/standard-kalimba.test.js && node tests/score-converter.test.js",
+    "build:public": "node scripts/build-public.mjs",
+    "check:public": "node scripts/check-public.mjs",
+    "check:live": "node scripts/live-check.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "parse5": "^8.1.1"
+  }
+}
