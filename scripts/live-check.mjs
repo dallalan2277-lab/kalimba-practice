@@ -26,7 +26,7 @@ async function get(path, status, headers = {}) {
 // Only remove the analytics loader Cloudflare inserts immediately before </body>.
 // All other markup (including additional scripts) must still match the local page.
 function withoutBeacon(html) {
-  return html.replace(/(?:<!-- Cloudflare Web Analytics -->\s*)?<script\b(?=[^>]*\ssrc=["']https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js(?:\/[^"']*)?["'])[^>]*>\s*<\/script>(?:\s*<!-- End Cloudflare Web Analytics -->)?\s*(?=<\/body>)/i, '');
+  return html.replace(/(?:<!-- Cloudflare (?:Pages|Web) Analytics -->\s*)?<script\b(?=[^>]*\ssrc=["']https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js(?:\/[^"']*)?["'])[^>]*>\s*<\/script>(?:\s*<!-- (?:End )?Cloudflare (?:Pages|Web) Analytics -->)?\s*(?=<\/body>)/i, '');
 }
 
 let analyticsSeen = false;
