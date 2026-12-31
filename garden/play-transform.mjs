@@ -19,6 +19,8 @@ export function publicPlay(source) {
   replace(/학생용 QR 코드|학생용 주소 QR 코드|학생 접속용 QR 코드/g, '공유 QR 코드');
   replace(/학생용 QR/g, '공유');
   replace('학생 기기로 스캔하세요', '다른 기기로 스캔하세요');
+  replace("   track.src='sound/'+id;",
+    "   const _u='sound/'+id,_s=/^((?!chrome|crios|fxios|edgios|android).)*safari/i.test(navigator.userAgent);if(_s){const _c=window._mrB||(window._mrB=new Map());if(_c.has(id)){track.src=_c.get(id)}else{fetch(_u).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{const u=URL.createObjectURL(b);_c.set(id,u);if(track.dataset.track===id)track.src=u}).catch(()=>{if(track.dataset.track===id)track.src=_u})}}else{track.src=_u}");
   replace("+'<br>'+chart.scope;", "+'<br>'+String(chart.scope||'').replace(/\\s*\\u00b7?\\s*\\uad50\\uc0ac\\uc6a9\\s*\\uac80\\uc218\\ubcf8/g,'');");
   replace('<div class="endline">', '<div class="endline"><a href="/">정원 홈</a>');
   return source;

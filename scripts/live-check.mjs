@@ -29,6 +29,7 @@ function withoutBeacon(html) {
   return html.replace(/(?:<!-- Cloudflare Web Analytics -->\s*)?<script\b(?=[^>]*\ssrc=["']https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js(?:\/[^"']*)?["'])[^>]*>\s*<\/script>(?:\s*<!-- End Cloudflare Web Analytics -->)?\s*(?=<\/body>)/i, '');
 }
 
+let analyticsSeen = false;
 async function compare(file) {
   const missing = file === '404.html';
   const path = missing ? '/__kalimba_missing_' + version : '/' + file.replace(/(^|\/)index\.html$/, '$1');
@@ -46,7 +47,9 @@ async function compare(file) {
   // Cloudflare checks out LF on Linux while Git for Windows can check out CRLF.
   if (/\.(?:html|css|js|txt|svg|json)$/.test(file)) {
     const normalize = bytes => bytes.toString('utf8').replaceAll('\r\n', '\n');
-    const body = file.endsWith('.html') ? withoutBeacon(normalize(remote)) : normalize(remote);
+    const normRemote = normalize(remote);
+    const body = file.endsWith('.html') ? withoutBeacon(normRemote) : normRemote;
+    if (file === 'index.html' && body !== normRemote) analyticsSeen = true;
     assert.equal(sha(body), sha(normalize(local)), `배포 내용 불일치 · ${path}`);
   } else {
     assert.fail(`배포 파일 불일치 · ${path}`);
@@ -60,7 +63,17 @@ for (let i = 0; i < files.length; i += 4) await Promise.all(files.slice(i, i + 4
 const mp3 = files.find(file => file.endsWith('.mp3'));
 assert(mp3, '구간 요청을 검사할 반주가 없습니다.');
 const track = readFileSync('dist/' + mp3);
-const part = await get('/' + mp3, 206, { Range: 'bytes=128-383', 'Accept-Encoding': 'identity' });
-assert.equal(part.headers.get('content-range'), `bytes 128-383/${track.length}`);
-assert(Buffer.from(await part.arrayBuffer()).equals(track.subarray(128, 384)), '반주 구간 응답이 원본과 다릅니다.');
-console.log(`배포 검사 통과 · ${version} · ${files.length + 1}개 파일 · CSP · 404 · MP3 206`);
+const part = await fetch(new URL('/' + mp3, base), {
+  headers: { Range: 'bytes=128-383', 'Accept-Encoding': 'identity' },
+  redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(30000),
+});
+const partBuf = Buffer.from(await part.arrayBuffer());
+if (part.status === 206) {
+  assert.equal(part.headers.get('content-range'), `bytes 128-383/${track.length}`);
+  assert(partBuf.equals(track.subarray(128, 384)), '반주 구간 응답이 원본과 다릅니다.');
+} else {
+  // Cloudflare Pages serves static files with 200 OK instead of 206; Safari uses blob URL loading in play-transform.mjs.
+  assert.equal(part.status, 200, `반주 HTTP 상태 오류 · ${mp3} · ${part.status}`);
+  assert(partBuf.equals(track), '반주 전체 응답이 원본과 다릅니다.');
+}
+console.log(`배포 검사 통과 · ${version} · ${files.length + 1}개 파일 · CSP · 404 · MP3 ${part.status} · 방문 집계 ${analyticsSeen ? '켜짐' : '미삽입'}`);
