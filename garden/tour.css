@@ -1,0 +1,35 @@
+#gardenTour{position:fixed;inset:0;margin:0;border:0;padding:0;background:transparent;box-shadow:none;max-width:none;max-height:none;width:100%;height:100%;border-radius:0;overflow:hidden;overscroll-behavior:contain;touch-action:manipulation}
+#gardenTour::backdrop{background:none;backdrop-filter:none}
+body:has(#gardenTour[open]){overflow:hidden}
+#gardenTour [hidden]{display:none!important}
+.tour-spot{position:absolute;border:2px solid #89f4dc;border-radius:14px;box-shadow:0 0 0 200vmax rgba(5,9,29,.76)}
+.tour-panel{position:absolute;width:min(456px,calc(100% - 24px));padding:18px 22px 16px;border-radius:19px;background:#f5f8ff;color:#151f40;line-height:1.48;word-break:keep-all;overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 32px #030b2459}
+.tour-track,.tour-buttons{display:flex;gap:12px;align-items:center}
+.tour-track{font-size:13px;font-weight:750;color:#385575;font-variant-numeric:tabular-nums}
+.tour-track progress{appearance:none;background:#dce4f1;border:none;border-radius:8px;overflow:hidden;height:5px;flex:1;min-width:0;accent-color:#107369}
+.tour-track progress::-webkit-progress-bar{background:#dce4f1}
+.tour-track progress::-webkit-progress-value{background:#107369;border-radius:8px}
+#gardenTour h2{margin:10px 0 4px;font-size:21px;line-height:1.25;color:#131e3d;font-weight:900;letter-spacing:-.03em}
+#gardenTour p{font-size:15px;line-height:1.5;color:#334361;font-weight:550;margin:0}
+.tour-buttons{margin-top:16px;gap:8px}
+#gardenTour button{height:44px;min-width:0;font-size:15px;border-radius:12px;font-weight:750;color:#254362;padding:0 12px}
+#gardenTour button:hover{background:#e2e8f7}
+#gardenTour button:focus-visible{outline:2px solid #4452a5;outline-offset:2px}
+#gardenTour #tourSkip{padding:0 5px;text-decoration:underline;text-underline-offset:4px;font-size:14px;margin-right:auto}
+#gardenTour #tourNext{background:#12665d;color:white;flex:1;max-width:55%}
+#gardenTour #tourNext:hover{background:#084e48}
+@media(max-width:470px),(max-height:490px){
+ .tour-panel{padding:14px 16px 12px}
+ #gardenTour h2{font-size:19px;margin:7px 0 4px}
+ #gardenTour p{font-size:14px}
+ .tour-buttons{margin-top:12px}
+}
+@media(max-height:440px){.tour-panel{width:min(510px,calc(100% - 24px));padding-block:10px}.tour-buttons{margin-top:7px}#gardenTour h2{margin:4px 0}}
+
+button.tour-open{min-height:44px;padding:0 16px;margin-top:12px;border-radius:12px;font-size:15px;font-weight:800;gap:9px;background:#243a50;border:1px solid #569e9e;color:#a1f9e3}
+button.tour-open::before{content:"";border-block:6px solid transparent;border-left:9px solid currentColor}
+button.tour-open:hover{background:#2e5166}
+#introHelp .tour-open+form fieldset:first-child{margin-top:14px}
+@media(max-width:600px),(max-height:680px){
+ button.tour-open{min-height:40px;font-size:14px;margin-top:9px}
+}

@@ -51,7 +51,7 @@ for (const file of files) {
   assert(stat.isFile() && stat.size > 0 && stat.size < 25 * 1024 * 1024, `잘못된 파일 또는 용량 초과 · ${file}`);
   assert(!blocked.test(file) && !file.endsWith('.map'), '공개할 수 없는 파일 이름입니다.');
   const data = read(path);
-  const scan = file === 'play/index.html'
+  const scan = file === 'play/index.html' || file === 'index.html'
     ? data.replace(/<script id="songchart"[^>]*>[\s\S]*?<\/script>/, '')
     : data;
   assert(!blocked.test(scan), `학교 전용 문구 또는 내부 경로 발견 · ${file}`);
@@ -82,10 +82,13 @@ assert.equal(rawHeaders, headers(pages), '배포 헤더와 현재 소스가 일�
 assert(csp.includes('https://static.cloudflareinsights.com/beacon.min.js') && csp.includes('https://cloudflareinsights.com/cdn-cgi/rum'));
 assert(/\/assets\/\*\r?\n\s+Cache-Control: public, max-age=31536000, immutable/.test(rawHeaders));
 const play = pages['play/index.html'];
-assert(play.includes('href="/">정원 홈</a>') && play.includes('aria-label="공유"') && play.includes('공유 QR 코드'));
+assert(pages['index.html'] === play, '첫 화면과 기존 연습실 주소는 같은 곡 목록을 열어야 합니다.');
+assert(play.includes('id="gardenChoices"') && play.includes('id="gardenTour"') &&
+  play.match(/class="tour-open"/g)?.length === 2, '곡 목록과 연습실의 화면 둘러보기 연결을 확인하세요.');
+assert(play.includes('class="wordmark" href="/"') && play.includes('href="/info/">이용 안내</a>') && play.includes('aria-label="공유"') && play.includes('공유 QR 코드'));
 assert(play.includes('\\uad50\\uc0ac\\uc6a9\\s*\\uac80\\uc218\\ubcf8'), '공개판 곡 정보 표시에서 교사용 검수본 제거 코드가 누락되었습니다.');
 const fontChars = new Set([...read('garden/intro/assets/chars.txt')]);
-for (const src of ['garden/intro/index.html', 'garden/intro/main.js', 'garden/intro/engine.js', 'garden/info.html', 'garden/404.html', 'garden/site.json']) {
+for (const src of ['garden/info.html', 'garden/404.html', 'garden/site.json']) {
   const missing = [...new Set([...read(src)].filter(ch => /[가-힣]/.test(ch) && !fontChars.has(ch)))];
   assert.equal(missing.length, 0, `웹폰트 서브셋 글자 누락 · ${src} · ${missing.join('')}`);
 }

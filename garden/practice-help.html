@@ -1,0 +1,31 @@
+<dialog id="help" aria-labelledby="helpTitle">
+  <button class="iconBtn close" aria-label="닫기"><i data-icon="close"></i></button>
+  <h2 id="helpTitle" tabindex="-1" autofocus>연주 방법</h2>
+  <div id="helpContext"></div>
+  <button type="button" class="tour-open">화면 둘러보기</button>
+  <div class="score-how">
+    <div id="helpPicture" aria-hidden="true"></div>
+    <div><h3 id="helpMode"></h3><div id="helpTiming"></div></div>
+  </div>
+  <div id="songStart" hidden></div>
+  <div id="clockGuide"></div>
+  <div class="how-controls">
+    <div><b>빠르기</b><span>연주 시작 옆의 −와 +로 조절해요.</span></div>
+    <div><b>안내음</b><span>끄면 반주에 맞춰 혼자 연주할 수 있어요.</span></div>
+    <div><b>마디 반복</b><span>연주 설정에서 시작과 끝 마디를 골라요.</span></div>
+  </div>
+  <details>
+    <summary>건반과 단축키</summary>
+    <div class="legend" aria-hidden="true"></div>
+    <div>숫자 위의 점 하나는 한 옥타브, 두 개는 두 옥타브 높은 음이에요. 긴 음도 한 번만 튕겨요.</div>
+    <div>화면 건반에 적힌 글자 키로도 연주할 수 있어요. 숫자 키 1~7은 점 없는 음이에요.</div>
+    <div class="how-controls">스페이스바로 멈추거나 이어서 연주해요. R을 누르면 처음부터 다시 시작해요.</div>
+    <div>건반 길이 손잡이를 위아래로 끌거나 방향키로 조절하세요. 두 번 누르면 원래 길이로 돌아와요.</div>
+  </details>
+  <details><summary>곡과 영상 정보</summary><p id="sourceInfo"></p></details>
+  <!-- feedback -->
+  <div class="help-actions">
+    <button id="openPractice">연주 설정</button>
+    <button class="primary close">연주 화면으로</button>
+  </div>
+</dialog>

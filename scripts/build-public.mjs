@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
+import { dirname } from 'node:path';
 import { build } from 'esbuild';
 import { publicPlay } from '../garden/play-transform.mjs';
 import { read, site, chart, headers } from './public-lib.mjs';
@@ -18,28 +18,16 @@ function write(file, data) {
   writeFileSync(`dist/${file}`, data);
 }
 const { metafile } = await build({
-  entryPoints: ['garden/intro/main.js', 'garden/intro/style.css', 'garden/guide.css'],
+  entryPoints: ['garden/guide.css'],
   bundle: true, minify: true, format: 'esm', target: 'es2020', metafile: true,
   outdir: 'dist/assets', publicPath: '/assets/', entryNames: '[name]-[hash]', assetNames: '[name]-[hash]',
-  loader: Object.fromEntries(['.png','.jpg','.webp','.avif','.svg','.glb','.woff2','.ktx2'].map(ext => [ext, 'file'])),
+  loader: { '.woff2': 'file' },
 });
-const assets = {};
-const introAssets = {};
-for (const [path, output] of Object.entries(metafile.outputs)) {
-  const url = '/' + path.replaceAll('\\', '/').slice(5);
-  if (output.entryPoint) assets[basename(output.entryPoint)] = url;
-  else {
-    const inputs = Object.keys(output.inputs || {});
-    if (inputs.length === 1) {
-      const norm = inputs[0].replaceAll('\\', '/');
-      if (norm.startsWith('garden/intro/assets/')) {
-        introAssets['./' + norm.slice('garden/intro/'.length)] = url;
-      }
-    }
-  }
-}
+const guideStyle = Object.keys(metafile.outputs).find(path => path.endsWith('.css'));
+assert(guideStyle, '이용 안내 스타일이 없습니다.');
+const styleURL = '/' + guideStyle.replaceAll('\\', '/').slice(5);
 
-function page(html, path, meta, style = 'style.css') {
+function page(html, path, meta) {
   const links = [
     '<link rel="icon" href="/icon.png">',
     '<link rel="apple-touch-icon" href="/icon-180.png">',
@@ -54,20 +42,16 @@ function page(html, path, meta, style = 'style.css') {
     `<meta property="og:image" content="${site.url}og.jpg">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   );
-  let out = html.replace('<title>칼림바 정원</title>', `<title>${meta?.title ?? site.name}</title>`)
+  return html.replace('<title>칼림바 정원</title>', `<title>${meta?.title ?? site.name}</title>`)
     .replace('</head>', () => links.join('\n') + '\n</head>')
-    .replace('href="./style.css"', `href="${assets[style]}"`)
-    .replace('src="./main.js"', `src="${assets['main.js']}"`);
-  for (const [rel, url] of Object.entries(introAssets)) {
-    out = out.replaceAll(`src="${rel}"`, `src="${url}"`);
-  }
-  return out;
+    .replace('href="./style.css"', `href="${styleURL}"`);
 }
+const hall = page(play, '', site.home);
 const pages = {
-  'index.html': page(read('garden/intro/index.html'), '', site.home),
-  'play/index.html': page(play, 'play/', site.play),
-  'info/index.html': page(read('garden/info.html'), 'info/', null, 'guide.css'),
-  '404.html': page(read('garden/404.html'), '', null, 'guide.css'),
+  'index.html': hall,
+  'play/index.html': hall,
+  'info/index.html': page(read('garden/info.html'), 'info/', null),
+  '404.html': page(read('garden/404.html'), '', null),
 };
 for (const [file, html] of Object.entries(pages)) write(file, html);
 for (const [dir, ext] of [['js', '.js'], ['css', '.css'], ['sound', '.mp3']]) {

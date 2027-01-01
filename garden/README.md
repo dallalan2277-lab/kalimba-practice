@@ -3,13 +3,21 @@
 누구나 로그인 없이 무료로 연주·학습할 수 있는 공개판 칼림바 정원: **https://kalimba-garden.pages.dev/**  
 기존 학교 수업판(`https://dallalan2277-lab.github.io/kalimba-practice/`)과 **같은 저장소(`dallalan2277-lab/kalimba-practice`)** 를 공유하면서도, 수업판 원본 파일은 한 글자도 건드리지 않고 공개판만 자동 빌드·배포하도록 분리했습니다.
 
+## 공개판 인계
+
+- 다음 확인은 실제 휴대폰과 학교 태블릿에서 안내 위치와 터치 동작 점검. 배포된 버전은 공개 주소의 version.txt와 main 커밋으로 대조한다.
+- 2027-01-01, DESKTOP-8T236UK, main 작업 폴더. 사용자가 이 공개판 변경의 커밋·푸시·공개 배포를 승인했다. main 푸시 시 Cloudflare Pages가 자동 배포한다. 통과 — 공개판 빌드·검사(16곡 62단계, 악보 원본 일치), Chromium 1280×800·768×1024·390×844·320×568·844×390에서 첫 안내, 설정 적용, 건너뛰기, 재호출, 로고, 직접 링크, 자유 연주 및 키보드 확인. 실제 모바일 기기는 미확인. 공개 서버는 배포 후 4절 참고. 해당 없음 — 수업판 제출·교사 기능.
+- 사용자 결정(2027-01-01)으로 긴 인트로와 중복 목록을 없애고, 실제 조작할 곳을 강조하는 안내를 곡 목록과 첫 연습곡에서 한 번씩 표시한다. 건너뛰기나 Esc는 이후 자동 안내도 끈다. ‘연주 방법 → 화면 둘러보기’로 언제든 다시 열 수 있다.
+- 브라우저별 `kalimbaGardenTour_v1`은 미설정 → hall → done 순서. 곡 직접 링크와 자유 연주에서는 자동 실행하지 않는다. 테스트는 새 브라우저 컨텍스트에서 시작한다. `kalimbaGardenInstrument_v1`은 연주 설정과 첫 화면 도움말의 악기 선택을 공유한다.
+- 곡별 도움말은 현재 악보에 맞춰 표시한다. 기존 긴 설명 대신 단축키와 출처를 접어 두며, 실물 모드는 채점이 없음을 안내한다. 수업판 인계 파일은 아래 원칙에 따라 수정하지 않는다.
+
 ## 1. 한눈에 보는 이중 구조
 
 ```text
 kalimba-practice (단일 저장소 · main 브랜치)
  ├─ 루트 index.html, js/, css/, sound/      → GitHub Pages (학교 수업판: 기존 주소·기능 100% 보존)
  └─ npm run build:public                    → dist/ (gitignored) → Cloudflare Pages (공개판)
-      ├─ /              (브랜드 인트로 · 1-draw WebGL 3D 칼림바 + 저사양 2D 폴백 + 4막 체험)
+      ├─ /              (곡 목록과 화면 둘러보기)
       ├─ /play/         (공개 연습실 · 16곡 2,871음 62단계 바이트 동일 보존 · 학교 전용 기능만 제거)
       ├─ /info/         (이용 안내 · 방문 집계 · 권리 고지)
       └─ /404.html, /licenses.txt, /version.txt, /_headers, /icon.png, /og.jpg
@@ -18,14 +26,16 @@ kalimba-practice (단일 저장소 · main 브랜치)
 ### 절대 원칙
 1. **수업판 원본 보호**: 루트의 `index.html`, `js/*`, `css/*`, `sound/*`, `tests/*`, `AGENTS.md`, `README.md`, `HANDOFF.md`는 공개판 작업 때문에 수정하지 않습니다.
 2. **악보 바이트 동일성**: `<script id="songchart">` (16곡 · 2,871음 · 62단계)는 빌드 시 SHA-256 해시로 검증하며 1바이트라도 달라지면 빌드가 즉시 중단됩니다.
-3. **수업 전용 기능 자동 분리**: `garden/play-transform.mjs`가 공개판 `/play/index.html`을 생성할 때만 `?teacher`, `학생용 QR`, `#offline`, `classroom.js` 연동을 제거하고, 깔끔한 공개 **공유 QR**과 **정원 홈(`/`)** 링크를 추가합니다. 연습실 본체의 렌더링·오디오 최적화는 그대로 유지합니다.
-4. **저사양 우선 설계**: 인트로(`/`)는 단일 WebGL 드로콜(1 draw) + 유휴 시 rAF 0회 정지 + 자동/수동 저사양(`kalimbaGardenPerf_v1`) 전환 + 저사양/모션 축소 시 GLB 미요청(41.7KB WebP 정지 화면 즉시 표시)을 적용해 연습실과 저사양 설정을 공유합니다.
+3. **수업 전용 기능 자동 분리**: `garden/play-transform.mjs`는 공개판에서만 학교 전용 기능을 제거하고 공유 QR, 홈 로고와 이용 안내를 연결합니다.
+4. **기존 링크 유지**: `/`와 `/play/`는 같은 연습실을 열고, 두 주소의 곡 링크가 모두 동작하도록 악보 표시 코드 및 반주 경로를 `/play/` 아래로 통일합니다.
 
 | 폴더 · 파일 | 역할 |
 |---|---|
 | `garden/site.json` | 공개 주소(`https://kalimba-garden.pages.dev/`), 메타 제목·설명 |
-| `garden/intro/` | 공개판 첫 화면(`index.html`, `main.js`, `engine.js`, `style.css`, `kalimba.glb`, WebP/PNG/woff2 자산) |
-| `garden/play-transform.mjs` | 루트 `index.html`에서 공개판 `/play/index.html`을 안전하게 파생하는 AST/텍스트 변환기 |
+| `garden/intro/` | 기존 인트로 보관. 이용 안내 글꼴과 문자 목록만 사용 |
+| `garden/tour.*` | 곡 목록·연주 화면의 강조 안내와 자동 시작 조건 |
+| `garden/welcome.*` · `garden/practice-help.html` | 악보·악기 선택과 곡별 도움말 |
+| `garden/play-transform.mjs` | 루트 `index.html`에서 공개판 연습실을 파생하는 텍스트 변환기 |
 | `garden/_headers` | 정적 보안 헤더·캐시 규칙 템플릿 (빌드 시 인라인 스크립트 SHA-256 CSP 자동 계산) |
 | `garden/info.html` · `404.html` · `guide.css` | 이용 안내 · 없는 주소 페이지 · 공통 문서 스타일 |
 | `garden/pic/` | 파비콘(`icon.png`, `icon-180.png`)과 소셜 미리보기(`og.jpg`, 1200×630) |
@@ -98,7 +108,6 @@ npm run check:live -- https://kalimba-garden.pages.dev/ <커밋-해시-앞-12자
 ## 6. 무료 한도 및 공개 전 확인 사항
 
 - **Cloudflare Pages 무료 한도**: 정적 요청 무제한, 월 500회 빌드, 파일 20,000개 이하, 단일 파일 25MiB 이하.
-  - 현재 `dist/`: 총 44개 파일, 최대 단일 파일 4.67MB(`carousel-mr.mp3`).
-  - 인트로(`/`) 초기 전송: 일반 3D 모드 약 681KB(GLB 361KB 포함), 저사양 2D 모드 약 320KB(GLB 미요청).
+  - 현재 `dist/`: 총 35개 파일, 최대 단일 파일 4.67MB(`carousel-mr.mp3`).
 - **곡·편곡·반주 권리 확인 (공개 배포 전 필수)**: `AGENTS.md` 원칙에 따라 공개 범위 확인 전에는 교사용 로컬 검수본으로만 유지해야 합니다. 공개판은 선생님이 제작한 기존 16곡 악보(2,871음)와 반주 MP3를 기술적으로 그대로 보존하고 `info.html`과 `licenses.txt`에 권리 귀속을 고지했으나, **기존 16곡(특히 현대곡·편곡·반주 MP3)의 일반 대중 대상 공개 이용 허락은 현재 미확인 상태**입니다. `main` 푸시 및 공개 출시 전에 선생님이 곡별 공개 게시 범위를 최종 결정해 주세요.
 - **학교 기기·네트워크 실측**: 헤드리스 Chrome(일반·4배 CPU 감속·저사양 모드)에서 검증을 마쳤으나, 실제 학교 태블릿·전자칠판에서의 스피커 음향·장시간 발열·교육청 방화벽(`pages.dev` 허용 여부)은 공개 직후 현장에서 한 번 확인하는 것을 권장합니다.

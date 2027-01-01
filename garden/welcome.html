@@ -1,0 +1,57 @@
+<dialog id="introHelp" aria-labelledby="introTitle">
+  <button type="button" class="iconBtn close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button>
+  <h2 id="introTitle" tabindex="-1" autofocus><svg width="34" height="32" aria-hidden="true"><use href="#mark"/></svg>어떻게 연주할까요?</h2>
+  <p class="welcome">악보와 악기를 골라 보세요. 연주 중에도 바꿀 수 있어요.</p>
+  <button type="button" class="tour-open">화면 둘러보기</button>
+  <form id="gardenChoices">
+    <fieldset id="gardenScores">
+      <legend>악보 보기</legend>
+      <div class="options scores">
+        <label>
+          <input type="radio" name="score" value="1" checked>
+          <svg viewBox="0 0 130 64" aria-hidden="true">
+            <path d="M25 3V58M51 3V58M77 3V58M103 3V58" stroke="#889aca" opacity=".3"/>
+            <path d="M8 54H121" stroke="#ffe4a4" stroke-width="2"/>
+            <rect x="15" y="35" width="20" height="18" rx="6" fill="#ffdb87"/>
+            <rect x="41" y="17" width="20" height="18" rx="6" fill="#86ddff"/>
+            <rect x="67" y="1" width="20" height="18" rx="6" fill="#c8b2ff"/>
+            <g fill="#162039" font-size="13" font-weight="900" text-anchor="middle"><text x="25" y="49">1</text><text x="51" y="31">2</text><text x="77" y="15">3</text></g>
+          </svg>
+          <strong>떨어지는 노트</strong><span>선에 닿는 순간<br>같은 음을 쳐요.</span>
+        </label>
+        <label>
+          <input type="radio" name="score" value="2">
+          <svg viewBox="0 0 130 64" aria-hidden="true">
+            <path d="M6 11H124M6 18H124M6 25H124M6 32H124M6 39H124" stroke="#9eaed6"/>
+            <rect x="35" y="3" width="16" height="58" rx="6" fill="#8af3db" opacity=".22"/>
+            <path d="M43 2V62" stroke="#8af3db" stroke-width="2"/>
+            <g fill="#edf3ff"><ellipse cx="43" cy="32" rx="5.5" ry="3.8"/><ellipse cx="73" cy="28.5" rx="5.5" ry="3.8"/><path d="M48 32V11M78 28V7" stroke="#edf3ff" stroke-width="1.8"/></g>
+            <g text-anchor="middle" font-size="13" fill="#e8f0ff" font-weight="800"><text x="43" y="56">5</text><text x="73" y="56">6</text></g>
+            <path d="M105 25H90m5-5-5 5 5 5" stroke="#8af3db" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+          <strong>흐르는 악보</strong><span>음표와 숫자를<br>함께 읽어요.</span>
+        </label>
+        <label>
+          <input type="radio" name="score" value="3">
+          <svg viewBox="0 0 130 64" aria-hidden="true">
+            <rect x="17" y="2" width="96" height="60" rx="5" fill="#f7f1e1"/>
+            <path d="M25 10H105M25 14H105M25 18H105M25 22H105M25 26H105M25 38H105M25 42H105M25 46H105M25 50H105M25 54H105M25 10V26M65 10V26M105 10V26M25 38V54M65 38V54M105 38V54" stroke="#747589" stroke-width=".9"/>
+            <path d="M26 9H64V27H26Z" fill="#72e0c8" opacity=".5"/>
+            <path d="M38 21V12M56 19V10M78 23V14M94 19V10M38 50V41M56 48V39M78 52V43M94 50V41" stroke="#282645" stroke-width="1.7"/>
+            <g fill="#282645"><ellipse cx="36" cy="21" rx="3" ry="2"/><ellipse cx="54" cy="19" rx="3" ry="2"/><ellipse cx="76" cy="23" rx="3" ry="2"/><ellipse cx="92" cy="19" rx="3" ry="2"/><ellipse cx="36" cy="50" rx="3" ry="2"/><ellipse cx="54" cy="48" rx="3" ry="2"/><ellipse cx="76" cy="52" rx="3" ry="2"/><ellipse cx="92" cy="50" rx="3" ry="2"/></g>
+          </svg>
+          <strong>고정 악보</strong><span>다음 마디를<br>미리 읽어요.</span>
+        </label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>연주할 악기</legend>
+      <div class="options instruments">
+        <label><input type="radio" name="instrument" value="virtual"><strong>가상 칼림바</strong><span>화면 건반이나<br>키보드로 연주해요.</span></label>
+        <label><input type="radio" name="instrument" value="real" checked><strong>실물 칼림바</strong><span>내 악기로 연주해요.<br>채점은 하지 않아요.</span></label>
+      </div>
+    </fieldset>
+    <p class="tempo-tip"><strong>빠르기</strong> 연주 시작 옆의 <b>−</b>로 느리게, <b>+</b>로 빠르게 조절해요.</p>
+    <button type="submit" class="primary wide">곡 고르기 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12H20M13 5L20 12L13 19"/></svg></button>
+  </form>
+</dialog>

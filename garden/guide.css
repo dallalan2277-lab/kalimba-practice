@@ -1,4 +1,8 @@
-@import "./intro/style.css";
+@font-face{font-family:Garden;src:url('./intro/assets/garden.woff2') format('woff2');font-display:swap;font-style:normal;font-weight:100 900}
+:root{color-scheme:dark;--night:#0c1128;--ivory:#f4f0e8;--mint:#89f4dc;font:16px/1.55 Garden,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--night)}
+*{box-sizing:border-box}
+body,h1,h2{margin:0;word-break:keep-all}
+a:focus-visible{outline:3px solid #ffd478;outline-offset:4px}
 body{min-height:100svh;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(72,67,124,.34),transparent 65%),var(--night);color:var(--ivory)}
 .guide{max-width:44rem;margin:0 auto;text-align:left;padding:clamp(32px,6vw,68px) clamp(20px,5vw,44px) 72px}
 .guide>a:first-child{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:700;color:var(--mint);text-decoration:underline;text-underline-offset:4px;margin-bottom:14px}

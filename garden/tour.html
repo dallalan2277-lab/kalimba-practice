@@ -1,0 +1,15 @@
+<dialog id="gardenTour" aria-label="화면 둘러보기">
+  <div class="tour-spot" aria-hidden="true"></div>
+  <div class="tour-panel">
+    <div class="tour-track"><span>화면 둘러보기</span><progress aria-label="진행 순서"></progress><span id="tourCount"></span></div>
+    <div aria-live="polite" aria-atomic="true">
+      <h2 id="tourTitle"></h2>
+      <p id="tourText"></p>
+    </div>
+    <div class="tour-buttons">
+      <button type="button" id="tourSkip">건너뛰기</button>
+      <button type="button" id="tourBack">이전</button>
+      <button type="button" id="tourNext" autofocus>다음</button>
+    </div>
+  </div>
+</dialog>
