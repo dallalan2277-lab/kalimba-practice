@@ -4,6 +4,16 @@
 아래 소프트웨어 라이선스는 음악 자료에 적용되지 않습니다.
 곡별 참고 영상은 연습실의 ‘연주 방법’에서 확인할 수 있습니다.
 
+도전 8곡의 반주에 사용한 가상악기
+• Versilian Studios, VSCO 2 Community Edition (CC0)
+  https://versilian-studios.com/vsco-community/
+  https://github.com/sgossner/VSCO-2-CE
+• Frank Wen, FluidR3 GM, MIDI.js Soundfonts by gleitz (CC BY 3.0 US)
+  https://github.com/gleitz/midi-js-soundfonts/tree/gh-pages/FluidR3_GM
+  https://creativecommons.org/licenses/by/3.0/us/
+  아코디언과 나일론 기타는 ‘바다가 보이는 마을’, 나일론 기타는 ‘언제나 몇 번이라도’에 사용했습니다.
+  단음 샘플의 길이, 음높이, 강약, 음색과 공간감을 조절해 기존 반주와 섞었습니다.
+
 QRCode.js · https://github.com/davidshimjs/qrcodejs
 Copyright (c) 2012 davidshimjs
 MIT License

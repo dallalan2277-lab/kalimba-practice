@@ -99,12 +99,17 @@ assert.equal(copy.blockHash, original.blockHash, 'songchart 태그 포함 SHA-25
 const audio = new Set(copy.songs.map(song => `play/sound/${song.slug}-mr.mp3`));
 assert.equal(audio.size, 16);
 assert.deepEqual(new Set([...files].filter(f => /\.mp3$/i.test(f))), audio);
+const challenge = new Set(copy.songs.filter(song => song.level === 3).map(song => song.slug + '-mr.mp3'));
+assert.equal(challenge.size, 8);
+assert.deepEqual(new Set(readdirSync('garden/sound').filter(name => name.endsWith('.mp3'))), challenge);
+assert.match(read('dist/licenses.txt'), /FluidR3 GM/);
 for (const dir of ['js', 'css', 'sound']) {
   for (const name of readdirSync(dir)) {
     if (!/\.(?:js|css|mp3)$/.test(name) || name === 'classroom.js') continue;
     const file = `${dir}/${name}`;
     requireFile('play/' + file);
-    assert(readFileSync(file).equals(readFileSync('dist/play/' + file)), `원본과 다른 파일 · ${file}`);
+    const source = dir === 'sound' && challenge.has(name) ? 'garden/' + file : file;
+    assert(readFileSync(source).equals(readFileSync('dist/play/' + file)), `배포 출처와 다른 파일 · ${source}`);
   }
 }
 console.log(`공개판 검사 통과 · ${files.size}개 파일 · MP3 ${audio.size}개 · 인라인 스크립트 ${usedHashes.size}개`);

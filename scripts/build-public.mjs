@@ -54,10 +54,15 @@ const pages = {
   '404.html': page(read('garden/404.html'), '', null),
 };
 for (const [file, html] of Object.entries(pages)) write(file, html);
+// 공개판 도전곡은 별도 편곡을 쓰고, 학교 수업판의 원본 반주를 보존한다.
+const challengeTracks = new Set(chart(original).songs
+  .filter(song => song.level === 3).map(song => song.slug + '-mr.mp3'));
 for (const [dir, ext] of [['js', '.js'], ['css', '.css'], ['sound', '.mp3']]) {
   mkdirSync(`dist/play/${dir}`, { recursive: true });
   for (const name of readdirSync(dir)) {
-    if (name.endsWith(ext) && name !== 'classroom.js') copyFileSync(`${dir}/${name}`, `dist/play/${dir}/${name}`);
+    if (!name.endsWith(ext) || name === 'classroom.js') continue;
+    const source = dir === 'sound' && challengeTracks.has(name) ? 'garden/sound' : dir;
+    copyFileSync(`${source}/${name}`, `dist/play/${dir}/${name}`);
   }
 }
 for (const name of ['icon.png','icon-180.png','og.jpg']) copyFileSync(`garden/pic/${name}`, `dist/${name}`);
