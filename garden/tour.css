@@ -2,6 +2,21 @@
 #gardenTour::backdrop{background:none;backdrop-filter:none}
 body:has(#gardenTour[open]){overflow:hidden}
 #gardenTour [hidden]{display:none!important}
+#stepDemo:not([hidden]){position:fixed;inset:auto 0 0;z-index:100;background:#101b36;color:white;display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,36px);padding:12px 14px calc(12px + env(safe-area-inset-bottom));line-height:1.4;word-break:keep-all}
+#stepDemo b{display:block;font-size:15px;color:#8ef5df}
+#demoText{font-size:16px;font-weight:650}
+#demoExit{flex:none;background:#9af5e3;color:#0c2437;min-height:44px;border-radius:12px;padding:0 16px;font-weight:800}
+#demoProgress{position:absolute;inset:0 0 auto;height:3px;background:#8ef5df;transform-origin:left}
+.showingDemo .transport,.showingDemo #tutorial,.showingDemo #tip{visibility:hidden}
+.showingDemo footer{position:relative}
+.showingDemo #stepDemo:not([hidden]){position:absolute;inset:0}
+#demoExit:focus-visible{outline:3px solid white;outline-offset:3px}
+.showingKeys .song [aria-label="건반 배치"] [aria-pressed="true"]{outline:2px solid var(--aqua);outline-offset:1px}
+@media(max-width:540px),(max-height:540px){
+ #stepDemo:not([hidden]){padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+ #demoText,#stepDemo b,#demoExit{font-size:13px}
+ #demoExit{padding:0 10px}
+}
 .tour-spot{position:absolute;border:2px solid #89f4dc;border-radius:14px;box-shadow:0 0 0 200vmax rgba(5,9,29,.76)}
 .tour-panel{position:absolute;width:min(456px,calc(100% - 24px));padding:18px 22px 16px;border-radius:19px;background:#f5f8ff;color:#151f40;line-height:1.48;word-break:keep-all;overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 32px #030b2459}
 .tour-track,.tour-buttons{display:flex;gap:12px;align-items:center}

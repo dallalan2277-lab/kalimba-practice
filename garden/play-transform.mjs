@@ -66,10 +66,38 @@ const guideLevel=secondary=>(isBamGuide() ? 1.5 : 1)*`);
     '<a class="wordmark" href="/" aria-label="칼림바 정원 처음으로">$1</a>');
   replace('<div class="endline">', '<div class="endline"><a href="/info/">이용 안내</a>');
   replace('채점하지 않고 마이크도 쓰지 않아요.', '실물 연주에서는 점수를 매기지 않아요.');
+  // 공개판은 곡을 열 때마다 장치와 실제 연주 음을 기준으로 배치를 정한다.
+  replace(/^  fullKeys=true;\r?\n(?=  SM\?\.applyRoute)/m);
+  replace('active=new Set(chart.slug==="free"?tines:sheet.map(n=>n.number));', old =>
+    old+'\n fullKeys=defaultFullKeys();');
+  replace('if(real){fullKeys=true;layout()}', 'fullKeys=defaultFullKeys();layout()');
+  replace('(chart.yVideo?active.size:chart.keys)', 'active.size');
+  replace('!!chart.yVideo&&active.size===17', 'active.size===tines.length');
+  replace('chart.yVideo?active.has(n):n<=chart.keys||active.has(n)', 'active.has(n)');
+  replace('function layout(){', `function phoneLayout(){
+ return matchMedia('(max-width: 599px), (max-height: 540px) and (max-width: 1000px) and (orientation: landscape)').matches;
+}
+function defaultFullKeys(){
+ return real||chart.slug==='free'||active.size===tines.length||!phoneLayout();
+}
+function layout(){`);
+  replace('<label><input type="checkbox" id="sectionLoop">', '<label id="keyChoice"><input type="checkbox" id="showAllKeys">17음 전체 보기</label>\n $&');
+  replace('document.body.classList.toggle("allKeys",fullKeys);', old => old+`
+ $("keyChoice").hidden=real||active.size===tines.length;
+ $("showAllKeys").checked=fullKeys;`);
+  // 시연은 표시할 박자만 바꾼다. 재생·채점·오디오 시계는 시작하지 않는다.
+  replace('function draw(b,ts){', 'function draw(b,ts,preview=false){');
+  replace('const tick=status==="ready"?', 'const tick=!preview&&status==="ready"?');
+  replace('b,outcomes,status,guide,secPerBeat(),ts,outcomesVer)', 'b,outcomes,preview?"playing":status,preview||guide,secPerBeat(),ts,outcomesVer)');
   replace(/<dialog id="introHelp"[\s\S]*?<\/dialog>/, () => read('garden/welcome.html') + read('garden/tour.html'));
   replace('</head>', () => '<style>\n' + read('garden/welcome.css') + read('garden/tour.css') + '</style>\n</head>');
   replace("if(home)$('introHelp').showModal()", 'if(home)openGardenGuide()');
-  replace(/^route\(\);$/m, () => [read('garden/welcome.js'), 'route();', read('garden/tour.js')].join('\n'));
+  replace(/^route\(\);$/m, () => [
+    "if(phoneLayout()) $('real').checked=false;",
+    read('garden/welcome.js'),
+    "$('showAllKeys').onchange=()=>{fullKeys=$('showAllKeys').checked;layout()};",
+    'route();', read('garden/tour.js')
+  ].join('\n'));
   replace(/<dialog id="help"[\s\S]*?<\/dialog>/, old => {
     const feedback = old.match(/<div class="feedbackRow">.*?<\/div>/);
     if (!feedback) throw new Error('연주 방법의 의견 보내기 링크를 확인하세요.');
