@@ -86,9 +86,11 @@ function layout(){`);
  $("keyChoice").hidden=real||active.size===tines.length;
  $("showAllKeys").checked=fullKeys;`);
   // 시연은 표시할 박자만 바꾼다. 재생·채점·오디오 시계는 시작하지 않는다.
-  replace('function draw(b,ts){', 'function draw(b,ts,preview=false){');
-  replace('const tick=status==="ready"?', 'const tick=!preview&&status==="ready"?');
-  replace('b,outcomes,status,guide,secPerBeat(),ts,outcomesVer)', 'b,outcomes,preview?"playing":status,preview||guide,secPerBeat(),ts,outcomesVer)');
+  // 단계 전환 직후 크기를 다시 잴 때 대기 중인 첫 박자로 덮어쓰지 않는다.
+  replace('SM?.resize();draw(current());', 'SM?.resize();if(!(SM?.step===2 && document.body.classList.contains("showingDemo")))draw(current());');
+  replace('function draw(b,ts){', 'function draw(b,ts,previewSpb=0){');
+  replace('const tick=status==="ready"?', 'const tick=!previewSpb&&status==="ready"?');
+  replace('b,outcomes,status,guide,secPerBeat(),ts,outcomesVer)', 'b,outcomes,previewSpb?"playing":status,!!previewSpb||guide,previewSpb||secPerBeat(),ts,outcomesVer)');
   replace(/<dialog id="introHelp"[\s\S]*?<\/dialog>/, () => read('garden/welcome.html') + read('garden/tour.html'));
   replace('</head>', () => '<style>\n' + read('garden/welcome.css') + read('garden/tour.css') + '</style>\n</head>');
   replace("if(home)$('introHelp').showModal()", 'if(home)openGardenGuide()');

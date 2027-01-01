@@ -13,6 +13,8 @@ function previewSteps() {
   if (!SM || !button(3) || button(3).getAttribute('aria-disabled')==='true' ||
       status!=='ready' || segment || !sheet.length) return false;
   const original = SM.step, url = location.href;
+  // 곡 목록의 선택은 다음 곡의 기본값이고, 연습실의 선택은 지금 보이는 악보다.
+  const remember = n => document.querySelector('#stepBar [data-step="'+n+'"]')?.click();
   const originalFull = fullKeys;
   const keyTime = active.size<tines.length ? 4800 : 0;
   const total = keyTime+16000;
@@ -38,9 +40,14 @@ function previewSteps() {
     document.body.classList.remove('showingDemo','showingKeys');
     if (home || chart!==song) return;
     if (!keep || real) setKeys(originalFull);
-    if (!keep && location.href===previewURL) {
-      button(original).click();
-      history.replaceState(history.state,'',url);
+    if (location.href===url) {
+      if (keep) {
+        remember(SM.step);
+        SM.commitRoute();
+      } else {
+        button(original).click();
+        if (location.href!==url) history.replaceState(history.state,'',url);
+      }
     }
     for (const {btn} of keyMap.values()) btn.classList.remove('cue');
     draw(baseBeat);
@@ -49,9 +56,10 @@ function previewSteps() {
     if (continueTour) startGardenTour(true);
   }
   const song=chart;
-  let previewURL=url;
   function frame(now) {
-    if (now-last<32) { frameId=requestAnimationFrame(frame); return; }
+    if (location.href!==url) return finish();
+    // 흐르는 악보는 화면 주기마다 그린다. 나머지 안내는 기존 갱신 빈도를 유지한다.
+    if (stage!==1 && now-last<32) { frameId=requestAnimationFrame(frame); return; }
     last=now;
     const elapsed=now-began, ms=elapsed-keyTime;
     if (elapsed>=total) return finish(true);
@@ -80,21 +88,29 @@ function previewSteps() {
       stage=i;
       nextNote=0;
       button(i+1).click();
-      previewURL=location.href;
+      // 자동 전환은 다음 곡의 악보와 공유 주소를 바꾸지 않는다.
+      remember(original);
+      if (location.href!==url) history.replaceState(history.state,'',url);
       $('demoStep').textContent='STEP '+(i+1)+' / 3 · '+title;
       $('demoText').textContent=text;
     }
     const progress=(ms-[0,4000,11000][i])/duration;
     const beat=start+progress*span;
-    draw(beat,now,true);
+    // 화면의 등속 이동과 시연의 박자 계산에 같은 초/박 값을 쓴다.
+    draw(beat,now,duration/(1000*span));
     while (i<2 && nextNote<sheet.length && sheet[nextNote].beat<=beat)
       light(sheet[nextNote++].number,false,230);
     frameId=requestAnimationFrame(frame);
   }
   function takeOver(e) {
-    if (exit.contains(e.target) && (e.type!=='keydown'||['Enter',' '].includes(e.key))) return;
-    if (e.type==='keydown' && ['Tab','Shift'].includes(e.key)) return;
-    finish(false,e.key!=='Escape');
+    const keyboard=e.type==='keydown';
+    if (exit.contains(e.target) && (!keyboard || ['Enter',' '].includes(e.key))) return;
+    if (keyboard && (e.altKey || e.ctrlKey || e.metaKey ||
+        ['Tab','Shift','Alt','Control','Meta'].includes(e.key))) return;
+    // 곡 목록·설정·도움말로 이동할 때는 시연 중인 단계를 사용자의 선택으로 저장하지 않는다.
+    const playKey=keyboard && (codes.includes(e.code) || /^(Digit|Numpad)[1-7]$/.test(e.code));
+    const control=e.target.closest?.('#keys, #grip, .layoutSwitch, #start');
+    finish(false,e.key!=='Escape' && (playKey || !!control));
   }
   for (const type of ['pointerdown','keydown']) window.addEventListener(type,takeOver,opts);
   exit.addEventListener('click',()=>finish(false,true),opts);
