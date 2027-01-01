@@ -99,16 +99,20 @@ assert.equal(copy.blockHash, original.blockHash, 'songchart 태그 포함 SHA-25
 const audio = new Set(copy.songs.map(song => `play/sound/${song.slug}-mr.mp3`));
 assert.equal(audio.size, 16);
 assert.deepEqual(new Set([...files].filter(f => /\.mp3$/i.test(f))), audio);
-const challenge = new Set(copy.songs.filter(song => song.level === 3).map(song => song.slug + '-mr.mp3'));
-assert.equal(challenge.size, 8);
-assert.deepEqual(new Set(readdirSync('garden/sound').filter(name => name.endsWith('.mp3'))), challenge);
+// 할아버지의 낡은 시계도 도전 단계이므로 난이도 대신 교사가 채택한 명단을 대조한다.
+const approved = new Set([
+  'canon-in-d', 'greensleeves', 'carousel', 'ocean',
+  'always', 'bamyanggang', 'dream-adult', 'hitorigotsu'
+].map(slug => slug + '-mr.mp3'));
+assert.deepEqual(new Set(readdirSync('garden/sound').filter(name => name.endsWith('.mp3'))), approved);
+for (const name of approved) assert(audio.has('play/sound/' + name), '악보에 없는 편곡 · ' + name);
 assert.match(read('dist/licenses.txt'), /FluidR3 GM/);
 for (const dir of ['js', 'css', 'sound']) {
   for (const name of readdirSync(dir)) {
     if (!/\.(?:js|css|mp3)$/.test(name) || name === 'classroom.js') continue;
     const file = `${dir}/${name}`;
     requireFile('play/' + file);
-    const source = dir === 'sound' && challenge.has(name) ? 'garden/' + file : file;
+    const source = dir === 'sound' && approved.has(name) ? 'garden/' + file : file;
     assert(readFileSync(source).equals(readFileSync('dist/play/' + file)), `배포 출처와 다른 파일 · ${source}`);
   }
 }
